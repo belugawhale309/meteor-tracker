@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Geminids over Chennai</title>
-<meta name="claude:search" content="A live meteor shower tracker for the December 2026 Geminids seen from Chennai. It shows where the radiant sits in the sky right now, an hour-by-hour forecast of meteors you can expect, the key times to leave and to look, and alarms that ring on the phone. It can follow the viewer's own position live. Dark night-sky look with a round sky chart, like a stargazing planner app.">
+<meta name="claude:search" content="A live meteor shower tracker for the December 2026 Geminids seen from Chennai. It shows where the radiant sits in the sky right now, an hour-by-hour forecast of meteors you can expect, the key times to leave and to look, and alarms that ring on the phone. It can follow the viewer's own position live, and lists the source of every number: NASA JPL Horizons positions, NASA's published shower rates and the IMO radiant. Dark night-sky look with a round sky chart, like a stargazing planner app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Noto+Sans+Tamil:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -63,8 +63,8 @@ ul.tips{padding-left:20px;margin:0}
       <p class="now" id="clock">Loading sky…</p>
       <p id="verdict"></p>
       <div class="big">
-        <div><b id="rate">–</b><span id="rateLbl">meteors you'd see per hour right now</span></div>
-        <div><b id="radAlt">–</b><span>radiant height (in Gemini, near Castor)</span></div>
+        <div><b id="rate">–</b><span id="rateLbl">meteors per hour right now</span></div>
+        <div><b id="radAlt">–</b><span>radiant height (in Gemini)</span></div>
         <div><b id="nextEv">–</b><span id="nextLbl">next key moment</span></div>
         <div><b id="moonTxt">–</b><span>Moon</span></div>
       </div>
@@ -76,11 +76,11 @@ ul.tips{padding-left:20px;margin:0}
     <h2>Where you're watching from</h2>
     <div class="row">
       <select id="site" aria-label="Viewing site"></select>
-      <select id="lm" aria-label="Sky darkness">
-        <option value="3.5">City lights (stars to mag 3.5)</option>
-        <option value="4.5">Suburb / beach near city (4.5)</option>
-        <option value="5.5">Dark coast or village (5.5)</option>
-        <option value="6.3">Truly dark hills (6.3)</option>
+      <select id="sky" aria-label="Sky conditions">
+        <option value="perfect">Perfect, truly dark sky (NASA: 150/h)</option>
+        <option value="dark">Clear, dark sky (NASA: about 50/h)</option>
+        <option value="suburb">Suburban sky (NASA: fainter ones hidden)</option>
+        <option value="city">Bright city (NASA: only the brightest)</option>
       </select>
       <button class="alt" id="gps">Follow my location</button>
     </div>
@@ -94,9 +94,9 @@ ul.tips{padding-left:20px;margin:0}
     </div>
     <h2>Plan for the night (IST)</h2>
     <ol class="steps" id="steps"></ol>
-    <h2 style="margin-top:20px">Meteors per hour you can expect</h2>
+    <h2 style="margin-top:20px" id="barsTitle">Meteors per hour you can expect</h2>
     <div class="bars" id="bars"></div>
-    <p class="note">Assumes clear sky. Peak predictions differ (05:44 UT vs ~14:00 UT on 14 Dec), so the model holds ZHR 150 across 08:30–19:30 IST on Monday and tapers either side.</p>
+    <p class="note" id="barsNote"></p>
   </section>
 
   <section>
@@ -124,29 +124,45 @@ ul.tips{padding-left:20px;margin:0}
     <h2>Before you go</h2>
     <ul class="tips">
       <li><b>Clouds decide everything.</b> Mid-December is still north-east monsoon season. <span id="wx">Check the cloud forecast for your site before leaving.</span></li>
-      <li><b>Get out of the city glow.</b> From central Chennai you'd see roughly a quarter of what a dark coast gives you.</li>
-      <li><b>Don't stare at Gemini.</b> Lie back and look about 45° away from the radiant, as high as possible; meteors there have longer trails.</li>
-      <li><b>Give your eyes 20 minutes.</b> No phone screens: turn the brightness down or use Night Shift + red filter.</li>
-      <li>Watch for at least an hour. Meteors come in bursts and lulls.</li>
+      <li><b>Get away from lights.</b> NASA: “find an area well away from the city lights or street lights.” From a bright city “only the brightest Geminids may be visible.”</li>
+      <li><b>Start early, stay late.</b> NASA: “Start before midnight”; rates “climb through the night and peak around 3 a.m.”</li>
+      <li><b>Look all over the sky.</b> Geminids fly out from Gemini but appear anywhere. Lie back and take in as much sky as you can.</li>
+      <li><b>Let your eyes adapt.</b> Keep phone screens dim and brief.</li>
     </ul>
+  </section>
+
+  <section>
+    <h2>Where every number comes from</h2>
+    <ul class="tips" id="sources"></ul>
   </section>
 </main>
 <div id="ring" role="alertdialog" aria-live="assertive"><div id="ringTxt"></div><button id="stop">Stop alarm</button></div>
 
+<script src="ephemeris.js"></script>
 <script src="astro.js"></script>
 <script>
 {
 const SITES = [
-  { id: 'city', name: 'Chennai city (Marina)', lat: 13.0500, lon: 80.2824, lm: 3.5, note: 'Heavy light pollution: expect only the brightest meteors.' },
-  { id: 'kovalam', name: 'Kovalam beach, ECR (~40 km)', lat: 12.7900, lon: 80.2530, lm: 4.5, note: 'Sea to the east is dark; city glow to the north. About an hour from central Chennai.' },
-  { id: 'mahabs', name: 'South of Mahabalipuram, ECR (~65 km)', lat: 12.5600, lon: 80.1780, lm: 5.5, note: 'Darker beaches past Mamallapuram. Go with company; tell someone your spot.' },
-  { id: 'pulicat', name: 'Pulicat lake shore (~60 km north)', lat: 13.4180, lon: 80.3170, lm: 5.5, note: 'Flat, open horizons over water. Roads are quiet late at night.' },
-  { id: 'yelagiri', name: 'Yelagiri hills (~230 km)', lat: 12.5800, lon: 78.6400, lm: 6.3, note: 'Darkest option within reach, around 1,000 m up. Needs leaving by early evening.' },
+  { id: 'city', name: 'Chennai city (Marina)', lat: 13.0500, lon: 80.2824 },
+  { id: 'kovalam', name: 'Kovalam beach, ECR', lat: 12.7900, lon: 80.2530 },
+  { id: 'mahabs', name: 'South of Mahabalipuram, ECR', lat: 12.5600, lon: 80.1780 },
+  { id: 'pulicat', name: 'Pulicat lake shore', lat: 13.4180, lon: 80.3170 },
+  { id: 'yelagiri', name: 'Yelagiri hills', lat: 12.5800, lon: 78.6400 },
 ];
 const NIGHTS = [Date.UTC(2026, 11, 13, 12, 30), Date.UTC(2026, 11, 14, 12, 30)]; // 18:00 IST
 const $ = (id) => document.getElementById(id);
 const fmt = (t, o) => new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour12: false, hour: '2-digit', minute: '2-digit', ...o }).format(t);
 const compass = (az) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(az / 45) % 8];
+const CITY = { lat: 13.0827, lon: 80.2707 };
+function km(a, b) {
+  const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+const SKY = { perfect: Astro.NASA.ratePerfect, dark: Astro.NASA.rateDark, suburb: null, city: null };
+const SKY_TXT = { suburb: 'NASA: suburban light hides the fainter streaks. NASA gives no number.', city: 'NASA: from a bright city only the brightest Geminids may be visible. NASA gives no number.' };
+const skyKey = () => $('sky').value;
+const nasaRate = () => (nightIdx === 0 ? SKY[skyKey()] : null); // NASA's figures are for the peak night only
 const store = { get(k, d) { try { return localStorage.getItem(k) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} } };
 
 let place = SITES.find((s) => s.id === store.get('site', 'mahabs')) || SITES[2];
@@ -155,19 +171,20 @@ let wxHours = [], plan = null, armed = false, fired = new Set(), wakeLock = null
 
 $('site').innerHTML = '<option value="gps">My location (auto)</option>' + SITES.map((s) => `<option value="${s.id}">${s.name}</option>`).join('');
 $('site').value = place.id;
-$('lm').value = store.get('lm', String(place.lm));
+$('sky').value = store.get('sky', 'dark') in SKY ? store.get('sky', 'dark') : 'dark';
 $('travel').value = store.get('travel', '60');
 
 function events() {
-  const n = Astro.night(NIGHTS[nightIdx], place.lat, place.lon, +$('lm').value);
+  const n = Astro.night(NIGHTS[nightIdx], place.lat, place.lon);
   const travel = +$('travel').value * 60000;
-  const start = n.usable.t;
+  const start = n.start.t;
+  const best = NIGHTS[nightIdx] + 9 * 36e5; // 03:00 IST
   const ev = [];
-  if (travel) ev.push({ id: 'leave', t: start - travel, title: 'Leave for your site', sub: `${$('travel').value} min drive so you're settled when the radiant clears 30°` });
-  ev.push({ id: 'start', t: start, title: 'Start watching', sub: `Radiant ${n.usable.radiant.alt.toFixed(0)}° up in the ${compass(n.usable.radiant.az)}; Moon ${n.moonset && n.moonset.t < start ? 'already set' : 'still up, low in the west'}` });
-  ev.push({ id: 'transit', t: n.transit.t, title: 'Radiant highest', sub: `${n.transit.radiant.alt.toFixed(0)}° up, almost overhead to the north. Meteors fall in every direction` });
-  ev.push({ id: 'best', t: n.best.t, title: 'Best hour begins', sub: `About ${Math.round(n.best.rate)} meteors/hour expected with this sky` });
-  ev.push({ id: 'dawn', t: n.lastDark.t, title: 'Dawn ends the show', sub: 'Astronomical twilight starts; rates fade quickly' });
+  if (travel) ev.push({ id: 'leave', t: start - travel, title: 'Leave for your site', sub: `${$('travel').value} min travel, arriving when it is dark and the Moon is down` });
+  ev.push({ id: 'start', t: start, title: 'Start watching', sub: `Sky fully dark and the Moon ${n.moonset ? 'has set' : 'is down'} (NASA JPL Horizons). Radiant ${n.start.radiant.alt.toFixed(0)}° up in the ${compass(n.start.radiant.az)}` });
+  ev.push({ id: 'transit', t: n.transit.t, title: 'Radiant highest', sub: `${n.transit.radiant.alt.toFixed(0)}° up in the ${compass(n.transit.radiant.az)}` });
+  ev.push({ id: 'best', t: best, title: 'Best viewing (NASA)', sub: 'NASA: “Best viewing: Around 3 a.m. local time.”' });
+  ev.push({ id: 'dawn', t: n.lastDark.t, title: 'Dawn twilight begins', sub: 'Sun reaches 18° below the horizon (NASA JPL Horizons)' });
   ev.sort((a, b) => a.t - b.t);
   return { n, ev };
 }
@@ -175,13 +192,19 @@ function events() {
 function render() {
   plan = events();
   $('n0').setAttribute('aria-pressed', nightIdx === 0); $('n1').setAttribute('aria-pressed', nightIdx === 1);
-  $('siteNote').textContent = place.note || '';
+  $('siteNote').textContent = place.note || `${place.lat.toFixed(3)}°N, ${place.lon.toFixed(3)}°E · ${Math.round(km(CITY, place))} km in a straight line from central Chennai.`;
   const now = Date.now();
   $('steps').innerHTML = plan.ev.map((e) => `<li class="${e.t < now ? 'past' : ''}"><time>${fmt(e.t)}</time><div><b>${e.title}</b><small>${e.sub}</small></div></li>`).join('');
-  const max = Math.max(...plan.n.hourly.map((p) => p.rate), 1);
+  const nr = nasaRate();
+  const val = (p) => (nr == null ? Math.max(0, p.radiant.alt) : Astro.rate(p, nr));
+  const max = Math.max(...plan.n.hourly.map(val), 1);
+  $('barsTitle').textContent = nr == null ? 'Radiant height through the night (°)' : 'Meteors per hour you can expect';
+  $('barsNote').textContent = nr == null
+    ? (nightIdx === 1 ? 'NASA gives rates only for the peak night (13–14 Dec), so no rate is shown for this night. The higher the radiant, the more meteors.' : SKY_TXT[skyKey()] + ' The higher the radiant, the more meteors.')
+    : `NASA's ${nr}/hour × sin(radiant height), the standard correction for a radiant below the zenith. Shown only while the sky is fully dark. Assumes no cloud.`;
   $('bars').innerHTML = plan.n.hourly.map((p) => {
-    const cur = now >= p.t && now < p.t + 18e5;
-    return `<div class="bar ${p.dark ? '' : 'dim'} ${cur ? 'now-row' : ''}"><span>${fmt(p.t)}</span><i style="width:${Math.max(1, p.rate / max * 100)}%"></i><span>${Math.round(p.rate)}</span></div>`;
+    const cur = now >= p.t && now < p.t + 18e5, v = val(p);
+    return `<div class="bar ${p.dark ? '' : 'dim'} ${cur ? 'now-row' : ''}"><span>${fmt(p.t)}</span><i style="width:${Math.max(1, v / max * 100)}%"></i><span>${Math.round(v)}${nr == null ? '°' : ''}</span></div>`;
   }).join('');
   $('clockTimes').textContent = plan.ev.filter((e) => e.id !== 'dawn').map((e) => fmt(e.t)).join(' · ');
   loadWeather();
@@ -189,24 +212,27 @@ function render() {
 
 function tick() {
   const now = Date.now();
-  const s = Astro.sky(now, place.lat, place.lon, +$('lm').value);
+  const s = Astro.sky(now, place.lat, place.lon);
   $('clock').textContent = `${fmt(now, { weekday: 'short', day: 'numeric', month: 'short', second: '2-digit' })} IST · ${place.name}`;
   const wx = wxHours.find(([t]) => now >= t && now < t + 36e5);
   const cc = wx ? wx[1] : null;
-  const seen = cc == null ? s.rate : s.rate * (1 - cc / 100);
-  $('rate').textContent = Math.round(seen);
+  const nr = now < NIGHTS[1] ? SKY[skyKey()] : null;
+  const r = Astro.rate(s, nr);
+  $('rate').textContent = !s.ok ? '–' : r == null ? '–' : Math.round(r);
+  $('rateLbl').textContent = !s.ok ? 'outside the 13–15 Dec data window'
+    : r == null ? (now >= NIGHTS[1] ? 'NASA gives no rate after the peak night' : SKY_TXT[skyKey()])
+    : `meteors per hour now: NASA ${nr}/h × sin(radiant height), clear sky`;
   $('radAlt').textContent = s.radiant.alt > 0 ? `${s.radiant.alt.toFixed(0)}° ${compass(s.radiant.az)}` : 'Below horizon';
   $('moonTxt').textContent = s.moon.alt > 0 ? `${Math.round(s.moon.illum * 100)}% · ${s.moon.alt.toFixed(0)}° ${compass(s.moon.az)}` : `Set (${Math.round(s.moon.illum * 100)}% lit)`;
   const next = plan.ev.find((e) => e.t > now);
   if (next) { const m = Math.round((next.t - now) / 60000); $('nextEv').textContent = m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m} min`; $('nextLbl').textContent = `until “${next.title}” at ${fmt(next.t)}`; }
   else { $('nextEv').textContent = 'Done'; $('nextLbl').textContent = 'this night is over'; }
-  $('verdict').textContent = s.sun.alt > -6 ? 'Daylight or twilight. Nothing to see yet.'
-    : s.radiant.alt <= 0 ? 'Radiant hasn’t risen. Rest now; the show starts later.'
-    : cc != null && cc >= 70 ? `Prime time, but ${cc}% cloud forecast here. Check the sky before driving.`
-    : s.rate >= 30 ? 'Go now. This is prime time.'
-    : s.rate >= 10 ? 'Worth watching. It gets better as Gemini climbs.'
-    : 'Low rates from here. A darker site helps a lot.';
-  $('rateLbl').textContent = cc == null ? 'meteors per hour right now, if clear' : `meteors per hour right now, after ${cc}% forecast cloud`;
+  $('verdict').textContent = !s.ok ? 'Outside the 13–15 December window this app has NASA data for.'
+    : !s.dark ? (s.sun.alt > 0 ? 'Daytime. Nothing to see yet.' : 'Twilight: the sky is not fully dark yet.')
+    : s.radiant.alt <= 0 ? 'The radiant hasn’t risen yet.'
+    : cc != null && cc >= 70 ? `Dark sky and the radiant is up, but the forecast is ${cc}% cloud here (Open-Meteo). Check the sky before you travel.`
+    : s.moon.alt > 0 ? `Dark and the radiant is ${s.radiant.alt.toFixed(0)}° up. The Moon is still up, ${Math.round(s.moon.illum * 100)}% lit.`
+    : `Dark, Moon down, radiant ${s.radiant.alt.toFixed(0)}° up. Good time to watch; NASA says best around 3 a.m.`;
   draw(s);
   if (armed) for (const e of plan.ev) {
     const key = nightIdx + e.id;
@@ -292,16 +318,7 @@ $('copyTimes').onclick = async () => {
   try { await navigator.clipboard.writeText(txt); $('copyTimes').textContent = 'Copied'; } catch { $('copyTimes').textContent = 'Copy blocked: write them down'; }
 };
 
-const CITY = { lat: 13.0827, lon: 80.2707 };
-function km(a, b) {
-  const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
-  return 12742 * Math.asin(Math.sqrt(h));
-}
-// Rough sky darkness from distance to central Chennai's light dome. A guess; the viewer can override it.
-const lmFor = (d) => (d < 15 ? 3.5 : d < 35 ? 4.5 : d < 120 ? 5.5 : 6.3);
-
-let follow = store.get('follow', '1') === '1', watchId = null, lmManual = false, lastFix = null;
+let follow = store.get('follow', '1') === '1', watchId = null, lastFix = null;
 function useFix(p) {
   const here = { lat: p.coords.latitude, lon: p.coords.longitude };
   if (lastFix && km(lastFix, here) < 0.5 && place.id === 'gps') return; // ignore GPS jitter
@@ -309,14 +326,13 @@ function useFix(p) {
   const dCity = km(CITY, here);
   const near = SITES.filter((s) => s.id !== 'city').map((s) => ({ s, d: km(s, here) })).sort((a, b) => a.d - b.d)[0];
   place = { id: 'gps', name: `My location (${here.lat.toFixed(3)}°N, ${here.lon.toFixed(3)}°E)`, lat: here.lat, lon: here.lon,
-    note: `Live GPS, ±${Math.round(p.coords.accuracy)} m · ${Math.round(dCity)} km from central Chennai · nearest suggested site: ${near.s.name.replace(/ \(.*\)/, '')}, ${Math.round(near.d)} km away. Sky darkness is estimated from distance to the city; change it if your sky looks different.` };
-  if (!lmManual) $('lm').value = String(lmFor(dCity));
+    note: `Live GPS, ±${Math.round(p.coords.accuracy)} m · ${Math.round(dCity)} km from central Chennai · nearest suggested site: ${near.s.name.replace(/ \(.*\)/, '')}, ${Math.round(near.d)} km away. Choose the sky conditions you actually see.` };
   $('site').value = 'gps';
   render(); tick();
 }
 function geoFail(e) {
   stopFollow();
-  if (place.id === 'gps') { place = SITES[2]; $('site').value = place.id; $('lm').value = place.lm; render(); tick(); }
+  if (place.id === 'gps') { place = SITES[2]; $('site').value = place.id; render(); tick(); }
   $('siteNote').textContent = e && e.code === 1
     ? 'Location permission is off. On iPhone: Settings → Privacy & Security → Location Services → Safari Websites → While Using. Or pick a site.'
     : 'Couldn’t get your location here. Pick the nearest site instead.';
@@ -369,16 +385,27 @@ async function loadWeather() {
 }
 
 $('site').onchange = () => {
-  if ($('site').value === 'gps') { lmManual = false; lastFix = null; return startFollow(); }
+  if ($('site').value === 'gps') { lastFix = null; return startFollow(); }
   const s = SITES.find((x) => x.id === $('site').value);
-  if (s) { stopFollow(); place = s; $('lm').value = s.lm; lmManual = false; store.set('site', s.id); store.set('lm', s.lm); }
+  if (s) { stopFollow(); place = s; store.set('site', s.id); }
   render(); tick();
 };
-$('lm').onchange = () => { lmManual = true; store.set('lm', $('lm').value); render(); tick(); };
+$('sky').onchange = () => { store.set('sky', $('sky').value); render(); tick(); };
 $('travel').onchange = () => { store.set('travel', $('travel').value); render(); tick(); };
 $('n0').onclick = () => { nightIdx = 0; render(); tick(); };
 $('n1').onclick = () => { nightIdx = 1; render(); tick(); };
-$('gps').onclick = () => { if (follow && watchId != null) { stopFollow(); $('siteNote').textContent = 'Stopped following. Pick a site or tap again.'; } else { lmManual = false; lastFix = null; startFollow(); } };
+$('gps').onclick = () => { if (follow && watchId != null) { stopFollow(); $('siteNote').textContent = 'Stopped following. Pick a site or tap again.'; } else { lastFix = null; startFollow(); } };
+
+const N = Astro.NASA, I = Astro.IMO;
+const SRC = [
+  ['Sun and Moon positions, moonset, darkness and dawn, Moon phase', 'NASA/JPL Horizons ephemeris, fetched for Chennai every 5 minutes across both nights. This page converts the positions to your exact location.', 'https://ssd.jpl.nasa.gov/horizons/'],
+  ['Peak night, rates, best time, active dates', `NASA: peak ${N.peakNight}; active ${N.active}; about ${N.rateDark}/h under clear, dark skies (closer to ${N.rateDarkMax} under truly dark skies); ${N.ratePerfect}/h under perfect conditions; best around 3 a.m. local time.`, 'https://www.nasa.gov/blogs/watch-the-skies/2026/12/08/dark-skies-dazzling-streaks-your-guide-to-the-2026-geminids/'],
+  ['Speed and parent body', `NASA: ${N.speedKms} km/s; from asteroid ${N.parent}.`, 'https://science.nasa.gov/solar-system/meteors-meteorites/geminids/'],
+  ['Radiant coordinates', `NASA names only the constellation Gemini. Coordinates are from the International Meteor Organization working list: RA ${I.ra}°, Dec +${I.dec}° at solar longitude ${I.sollongMax}° (reached ${Astro.peakTime ? fmt(Astro.peakTime, { day: 'numeric', month: 'short' }) + ' IST' : '14 Dec'}, computed from the NASA Sun), moving ${I.dRa}° and ${I.dDec}° per degree.`, 'https://www.imo.net/files/data/vmdb/vmdbrad.txt'],
+  ['Cloud forecast', 'Open-Meteo. Not NASA, which does not forecast weather. Used only for warnings and never changes the meteor rate.', 'https://open-meteo.com/'],
+  ['Rate at a given time', 'NASA’s figure × sin(radiant height), the standard correction for a radiant below the zenith. No other adjustment. NASA gives no number for suburban or city skies or for the night after the peak, so none is shown.', ''],
+];
+$('sources').innerHTML = SRC.map(([a, b, u]) => `<li><b>${a}.</b> ${b}${u ? ` <a href="${u}">Source</a>` : ''}</li>`).join('');
 
 render(); tick(); setInterval(tick, 1000); setInterval(render, 60000);
 // Auto-locate on open. Ask straight away unless the viewer turned following off; skip quietly if already denied.

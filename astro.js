@@ -1,14 +1,47 @@
-/* Low-precision astronomy for the Geminid tracker.
- * Accuracy: Sun ~0.01°, Moon ~0.3°, times ~1–2 min. Plenty for planning a night out.
- * Works in the browser (window.Astro) and in Node (module.exports). */
+/* Calculation core for the Geminid tracker. Every input has a named source:
+ *  - Sun and Moon: NASA/JPL Horizons tables in ephemeris.js (see build-ephemeris.py), 5-minute steps.
+ *  - Geminid radiant: IMO working list of visual meteor showers (imo.net/files/data/vmdb/vmdbrad.txt):
+ *      GEM  max sollong 262.00  RA 112.3  Dec +32.5  drift +1.02 / -0.07 deg per deg of sollong (J2000)
+ *    NASA gives the radiant only as "the constellation Gemini", so IMO is the source for coordinates.
+ *  - Rates, peak night and best time: NASA (see NASA below). No other rate model is used.
+ * The only computation here is geometry: sidereal time (IAU 1982 GMST) and the equatorial to horizon
+ * conversion, so a position can be found for any observer location. */
 (function (root) {
+  const EPHEM = root.EPHEM || (typeof require !== 'undefined' ? require('./ephemeris.js') : null);
   const R = Math.PI / 180;
   const sin = (d) => Math.sin(d * R), cos = (d) => Math.cos(d * R);
   const norm = (d) => ((d % 360) + 360) % 360;
+  const T0 = Date.parse(EPHEM.start), STEP = EPHEM.stepMin * 60000, N = EPHEM.sun.length;
+  const T1 = T0 + (N - 1) * STEP;
 
-  const daysJ2000 = (t) => t / 86400000 + 2440587.5 - 2451545.0;
-  const lst = (t, lon) => norm(280.46061837 + 360.98564736629 * daysJ2000(t) + lon);
+  const NASA = {
+    peakNight: 'Night of 13 Dec into the morning of 14 Dec',
+    active: '4–17 Dec 2026',
+    rateDark: 50,      // "About 50 meteors per hour under clear, dark skies" (NASA Watch the Skies, 8 Dec 2026)
+    rateDarkMax: 60,   // "Truly dark skies can deliver closer to one a minute at the peak" (same)
+    ratePerfect: 150,  // "150 Geminids meteors can be seen per hour under perfect conditions" (science.nasa.gov/…/geminids)
+    bestLocal: 3,      // "Best viewing: Around 3 a.m. local time" (blog)
+    speedKms: 35,      // "22 miles (35 kilometers) per second" (science.nasa.gov)
+    parent: '3200 Phaethon',
+  };
+  const IMO = { sollongMax: 262.0, ra: 112.3, dec: 32.5, dRa: 1.02, dDec: -0.07 };
 
+  const inRange = (t) => t >= T0 && t <= T1;
+  function interp(rows, t, col, angle) {
+    const x = Math.min(Math.max((t - T0) / STEP, 0), N - 1);
+    const i = Math.min(Math.floor(x), N - 2), f = x - i;
+    let a = rows[i][col], b = rows[i + 1][col];
+    if (angle && Math.abs(b - a) > 180) b += a > b ? 360 : -360;
+    return angle ? norm(a + (b - a) * f) : a + (b - a) * f;
+  }
+  function sollong(t) {
+    const x = Math.min(Math.max((t - T0) / STEP, 0), N - 1);
+    const i = Math.min(Math.floor(x), N - 2), f = x - i, L = EPHEM.sollong;
+    return L[i] + (L[i + 1] - L[i]) * f + (t < T0 ? (t - T0) : t > T1 ? (t - T1) : 0) / 864e5 * 0.98565;
+  }
+
+  // IAU 1982 Greenwich mean sidereal time, then local.
+  const lst = (t, lon) => norm(280.46061837 + 360.98564736629 * (t / 864e5 + 2440587.5 - 2451545.0) + lon);
   function altAz(ra, dec, lat, lon, t) {
     const H = norm(lst(t, lon) - ra);
     const alt = Math.asin(sin(lat) * sin(dec) + cos(lat) * cos(dec) * cos(H)) / R;
@@ -16,86 +49,61 @@
     return { alt, az };
   }
 
-  function eclToEq(lam, beta, eps) {
-    const ra = norm(Math.atan2(sin(lam) * cos(eps) - Math.tan(beta * R) * sin(eps), cos(lam)) / R);
-    const dec = Math.asin(sin(beta) * cos(eps) + cos(beta) * sin(eps) * sin(lam)) / R;
-    return { ra, dec };
-  }
-
-  function sun(t) {
-    const d = daysJ2000(t);
-    const g = norm(357.528 + 0.9856003 * d);
-    const lam = norm(280.46 + 0.9856474 * d + 1.915 * sin(g) + 0.02 * sin(2 * g));
-    return { lam, ...eclToEq(lam, 0, 23.439 - 4e-7 * d) };
-  }
-
-  function moon(t) {
-    const T = daysJ2000(t) / 36525;
-    const lam = norm(218.32 + 481267.881 * T
-      + 6.29 * sin(135.0 + 477198.87 * T) - 1.27 * sin(259.3 - 413335.36 * T)
-      + 0.66 * sin(235.7 + 890534.22 * T) + 0.21 * sin(269.9 + 954397.74 * T)
-      - 0.19 * sin(357.5 + 35999.05 * T) - 0.11 * sin(186.5 + 966404.03 * T));
-    const beta = 5.13 * sin(93.3 + 483202.02 * T) + 0.28 * sin(228.2 + 960400.89 * T)
-      - 0.28 * sin(318.3 + 6003.15 * T) - 0.17 * sin(217.6 - 407332.21 * T);
-    const hp = 0.9508 + 0.0518 * cos(135.0 + 477198.87 * T) + 0.0095 * cos(259.3 - 413335.36 * T)
-      + 0.0078 * cos(235.7 + 890534.22 * T) + 0.0028 * cos(269.9 + 954397.74 * T);
-    return { lam, beta, hp, ...eclToEq(lam, beta, 23.439) };
-  }
-
-  /* Geminid model.
-   * Peak predictions for 2026 disagree (EarthSky: 05:44 UT, IMO via Star Walk: ~14:00 UT, both 14 Dec).
-   * We treat 03:00–14:00 UT on 14 Dec as a ZHR-150 plateau, rising slowly before (0.39 dex/day)
-   * and falling fast after (0.65 dex/day), the shower's known asymmetric profile. */
-  const PEAK_START = Date.UTC(2026, 11, 14, 3, 0);
-  const PEAK_END = Date.UTC(2026, 11, 14, 14, 0);
-  const ZHR_MAX = 150, POP_INDEX = 2.6;
-
-  function zhr(t) {
-    if (t < PEAK_START) return ZHR_MAX * Math.pow(10, -0.39 * (PEAK_START - t) / 864e5);
-    if (t > PEAK_END) return ZHR_MAX * Math.pow(10, -0.65 * (t - PEAK_END) / 864e5);
-    return ZHR_MAX;
-  }
-
+  // IMO radiant (J2000) at time t, moved to the equinox of date with the standard annual precession rates.
   function radiant(t) {
-    const days = (t - Date.UTC(2026, 11, 14, 0)) / 864e5;
-    return { ra: 112.3 + 1.0 * days, dec: 32.5 - 0.15 * days };
+    const dl = sollong(t) - IMO.sollongMax;
+    const ra = IMO.ra + IMO.dRa * dl, dec = IMO.dec + IMO.dDec * dl;
+    const yrs = (t - Date.UTC(2000, 0, 1, 12)) / (365.25 * 864e5);
+    return {
+      ra: ra + yrs * (3.075 + 1.336 * sin(ra) * Math.tan(dec * R)) * 15 / 3600,
+      dec: dec + yrs * 20.04 * cos(ra) / 3600,
+    };
   }
 
-  /* Everything about the sky at one moment for one observer. lm = limiting magnitude. */
-  function sky(t, lat, lon, lm) {
-    const s = sun(t), m = moon(t), r = radiant(t);
-    const sunH = altAz(s.ra, s.dec, lat, lon, t);
-    const mH = altAz(m.ra, m.dec, lat, lon, t);
-    mH.alt -= m.hp * cos(mH.alt); // topocentric parallax
-    const radH = altAz(r.ra, r.dec, lat, lon, t);
-    const elong = Math.acos(cos(m.beta) * cos(m.lam - s.lam)) / R;
-    const illum = (1 - cos(elong)) / 2;
-    // Twilight and moonlight eat faint meteors: knock the limiting magnitude down.
-    let eff = lm;
-    if (sunH.alt > -18) eff -= Math.min(6, (sunH.alt + 18) * 0.5);
-    if (mH.alt > 0) eff -= illum * 1.5 * sin(Math.max(mH.alt, 5));
-    const z = zhr(t);
-    const rate = radH.alt <= 0 || sunH.alt > -6 ? 0
-      : z * sin(radH.alt) / Math.pow(POP_INDEX, 6.5 - eff);
-    return { t, sun: sunH, moon: { ...mH, illum }, radiant: radH, zhr: z, rate, dark: sunH.alt < -18 };
+  // Time of IMO's predicted maximum (sollong 262.00) using the Horizons Sun.
+  const peakTime = (() => {
+    const L = EPHEM.sollong;
+    for (let i = 1; i < L.length; i++) if (L[i] >= IMO.sollongMax) {
+      const f = (IMO.sollongMax - L[i - 1]) / (L[i] - L[i - 1]);
+      return T0 + (i - 1 + f) * STEP;
+    }
+    return null;
+  })();
+
+  function sky(t, lat, lon) {
+    const ok = inRange(t);
+    const S = EPHEM.sun, M = EPHEM.moon;
+    const sun = altAz(interp(S, t, 0, true), interp(S, t, 1), lat, lon, t);
+    const moon = altAz(interp(M, t, 0, true), interp(M, t, 1), lat, lon, t);
+    moon.illum = interp(M, t, 4) / 100;
+    const r = radiant(t);
+    const rad = altAz(r.ra, r.dec, lat, lon, t);
+    // Astronomical darkness: Sun more than 18 degrees below the horizon (standard definition).
+    return { t, ok, sun, moon, radiant: rad, dark: sun.alt < -18 };
   }
 
-  /* Scan one night (18:00 IST to 06:30 IST next day) minute by minute and pull out the key moments. */
-  function night(startUtcMs, lat, lon, lm) {
+  /* Expected meteors per hour for a NASA headline figure: that figure scaled by sin(radiant altitude),
+   * the standard geometric correction (a radiant at 30 degrees shows half the meteors of one overhead).
+   * Returns null when NASA gives no number for these conditions. */
+  function rate(s, nasaRate) {
+    if (nasaRate == null || !s.dark || s.radiant.alt <= 0) return nasaRate == null ? null : 0;
+    return nasaRate * sin(s.radiant.alt);
+  }
+
+  // Scan a night minute by minute; key moments come straight from the data.
+  function night(startUtcMs, lat, lon) {
     const pts = [];
-    for (let t = startUtcMs; t <= startUtcMs + 12.5 * 36e5; t += 60000) pts.push(sky(t, lat, lon, lm));
+    for (let t = startUtcMs; t <= startUtcMs + 12.5 * 36e5; t += 60000) pts.push(sky(t, lat, lon));
     const dark = pts.filter((p) => p.dark);
-    const firstDark = dark[0], lastDark = dark[dark.length - 1];
-    const usable = pts.find((p) => p.dark && p.radiant.alt >= 30);
-    const transit = pts.reduce((a, b) => (b.radiant.alt > a.radiant.alt ? b : a));
-    const best = dark.reduce((a, b) => (b.rate > a.rate ? b : a), dark[0]);
     const moonset = pts.find((p, i) => i > 0 && pts[i - 1].moon.alt > 0 && p.moon.alt <= 0);
-    const hourly = [];
-    for (let i = 0; i < pts.length; i += 30) hourly.push(pts[i]);
-    return { pts, hourly, firstDark, lastDark, usable, transit, best, moonset };
+    const firstDark = dark[0], lastDark = dark[dark.length - 1];
+    const transit = pts.reduce((a, b) => (b.radiant.alt > a.radiant.alt ? b : a));
+    const start = moonset && moonset.t > firstDark.t ? moonset : firstDark; // dark and Moon down
+    const hourly = pts.filter((_, i) => i % 30 === 0);
+    return { pts, hourly, firstDark, lastDark, moonset, transit, start };
   }
 
-  const api = { sky, night, sun, moon, zhr, radiant, altAz, PEAK_START, PEAK_END, ZHR_MAX };
+  const api = { sky, night, rate, radiant, altAz, sollong, peakTime, NASA, IMO, T0, T1, EPHEM };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Astro = api;
 })(typeof window !== 'undefined' ? window : globalThis);

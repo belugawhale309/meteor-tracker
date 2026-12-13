@@ -5,11 +5,11 @@ CALSCALE:GREGORIAN
 X-WR-CALNAME:Geminids 2026
 BEGIN:VEVENT
 UID:geminids2026-0-leave@meteor-tracker
-DTSTAMP:20261213T120000Z
-DTSTART:20261213T152900Z
-DTEND:20261213T155900Z
+DTSTAMP:20261213T210000Z
+DTSTART:20261213T144700Z
+DTEND:20261213T151700Z
 SUMMARY:Leave for the dark site
-DESCRIPTION:About an hour down ECR so you are settled when the radiant clears 30 degrees.
+DESCRIPTION:About an hour down ECR so you arrive when it is dark and the Moon has set.
 LOCATION:South of Mahabalipuram\, ECR
 GEO:12.56;80.178
 BEGIN:VALARM
@@ -25,11 +25,11 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:geminids2026-0-watch@meteor-tracker
-DTSTAMP:20261213T120000Z
-DTSTART:20261213T162900Z
+DTSTAMP:20261213T210000Z
+DTSTART:20261213T154700Z
 DTEND:20261213T233600Z
 SUMMARY:Watch the Geminids
-DESCRIPTION:Prime window until dawn twilight. Radiant highest at 02:08 IST. Look 45 degrees away from Gemini.
+DESCRIPTION:Dark and Moon down until dawn twilight at 05:06 IST (NASA JPL Horizons). Radiant highest at 02:08 IST. NASA: about 50 meteors/hour under clear dark skies on the peak night.
 LOCATION:South of Mahabalipuram\, ECR
 GEO:12.56;80.178
 BEGIN:VALARM
@@ -45,31 +45,31 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:geminids2026-0-best@meteor-tracker
-DTSTAMP:20261213T120000Z
-DTSTART:20261213T211500Z
-DTEND:20261213T221500Z
-SUMMARY:Geminids best hour
-DESCRIPTION:About 43 meteors/hour expected under a dark clear sky.
+DTSTAMP:20261213T210000Z
+DTSTART:20261213T213000Z
+DTEND:20261213T223000Z
+SUMMARY:Geminids: best viewing (NASA ~3 a.m.)
+DESCRIPTION:NASA: Best viewing around 3 a.m. local time.
 LOCATION:South of Mahabalipuram\, ECR
 GEO:12.56;80.178
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Geminids best hour
+DESCRIPTION:Geminids: best viewing (NASA ~3 a.m.)
 TRIGGER:-PT10M
 END:VALARM
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Geminids best hour
+DESCRIPTION:Geminids: best viewing (NASA ~3 a.m.)
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:geminids2026-1-leave@meteor-tracker
-DTSTAMP:20261213T120000Z
-DTSTART:20261214T152900Z
-DTEND:20261214T155900Z
+DTSTAMP:20261213T210000Z
+DTSTART:20261214T153500Z
+DTEND:20261214T160500Z
 SUMMARY:Leave for the dark site
-DESCRIPTION:About an hour down ECR so you are settled when the radiant clears 30 degrees.
+DESCRIPTION:About an hour down ECR so you arrive when it is dark and the Moon has set.
 LOCATION:South of Mahabalipuram\, ECR
 GEO:12.56;80.178
 BEGIN:VALARM
@@ -85,11 +85,11 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:geminids2026-1-watch@meteor-tracker
-DTSTAMP:20261213T120000Z
-DTSTART:20261214T162900Z
+DTSTAMP:20261213T210000Z
+DTSTART:20261214T163500Z
 DTEND:20261214T233600Z
 SUMMARY:Watch the Geminids
-DESCRIPTION:Prime window until dawn twilight. Radiant highest at 02:08 IST. Look 45 degrees away from Gemini.
+DESCRIPTION:Dark and Moon down until dawn twilight at 05:06 IST (NASA JPL Horizons). Radiant highest at 02:08 IST. Night after NASA's peak night; NASA gives no rate.
 LOCATION:South of Mahabalipuram\, ECR
 GEO:12.56;80.178
 BEGIN:VALARM
@@ -105,21 +105,21 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:geminids2026-1-best@meteor-tracker
-DTSTAMP:20261213T120000Z
-DTSTART:20261214T193700Z
-DTEND:20261214T203700Z
-SUMMARY:Geminids best hour
-DESCRIPTION:About 37 meteors/hour expected under a dark clear sky.
+DTSTAMP:20261213T210000Z
+DTSTART:20261214T213000Z
+DTEND:20261214T223000Z
+SUMMARY:Geminids: best viewing (NASA ~3 a.m.)
+DESCRIPTION:NASA: Best viewing around 3 a.m. local time.
 LOCATION:South of Mahabalipuram\, ECR
 GEO:12.56;80.178
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Geminids best hour
+DESCRIPTION:Geminids: best viewing (NASA ~3 a.m.)
 TRIGGER:-PT10M
 END:VALARM
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Geminids best hour
+DESCRIPTION:Geminids: best viewing (NASA ~3 a.m.)
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT
