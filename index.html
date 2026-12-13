@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Geminids over Chennai</title>
-<meta name="claude:search" content="A live meteor shower tracker for the December 2026 Geminids seen from Chennai. It shows where the radiant sits in the sky right now, an hour-by-hour forecast of meteors you can expect, the key times to leave and to look, and alarms that ring on the phone. It can follow the viewer's own position live, and lists the source of every number: NASA JPL Horizons positions, NASA's published shower rates and the IMO radiant. Dark night-sky look with a round sky chart, like a stargazing planner app.">
+<meta name="claude:search" content="A live meteor shower tracker for the December 2026 Geminids seen from Chennai. It shows where the radiant sits in the sky right now, an hour-by-hour forecast of meteors you can expect, the key times to leave and to look, and alarms that ring on the phone. It can follow the viewer's own position live, and links the source of every number at the top: NASA JPL Horizons positions, NASA's published shower rates and the IMO radiant. Dark night-sky look with a round sky chart, like a stargazing planner app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Noto+Sans+Tamil:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -51,6 +51,11 @@ a{color:var(--acc)}
 .note{color:var(--dim);font-size:14px}
 .status{font-size:15px;margin-top:8px}
 ul.tips{padding-left:20px;margin:0}
+.src{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px;padding:0;list-style:none}
+.src a{display:inline-flex;align-items:center;min-height:32px;padding:3px 10px;border-radius:999px;background:#151a33;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:13px;line-height:1.2}
+.src a b{color:var(--acc);font-weight:600;margin-right:6px}
+.src a:hover{border-color:var(--acc)}
+.srcnote{font-size:13px;color:var(--dim);margin:0 0 4px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -60,6 +65,14 @@ ul.tips{padding-left:20px;margin:0}
     <div>
       <h1>Geminids over Chennai</h1>
       <div class="ta">ஜெமினிட் விண்கல் மழை · 13–15 December 2026</div>
+      <ul class="src" aria-label="Data sources">
+        <li><a href="https://ssd.jpl.nasa.gov/horizons/"><b>NASA JPL Horizons</b>Sun, Moon</a></li>
+        <li><a href="https://www.nasa.gov/blogs/watch-the-skies/2026/12/08/dark-skies-dazzling-streaks-your-guide-to-the-2026-geminids/"><b>NASA</b>2026 guide</a></li>
+        <li><a href="https://science.nasa.gov/solar-system/meteors-meteorites/geminids/"><b>NASA Science</b>Geminids</a></li>
+        <li><a href="https://www.imo.net/files/data/vmdb/vmdbrad.txt"><b>IMO</b>radiant</a></li>
+        <li><a href="https://open-meteo.com/"><b>Open-Meteo</b>clouds, not NASA</a></li>
+      </ul>
+      <p class="srcnote">Data retrieved 13 Dec 2026 (UTC). What each source supplies: see the bottom of the page.</p>
       <p class="now" id="clock">Loading sky…</p>
       <p id="verdict"></p>
       <div class="big">

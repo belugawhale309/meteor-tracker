@@ -2,12 +2,20 @@
 
 **Live app:** https://belugawhale309.github.io/meteor-tracker/
 
+**Data sources** (retrieved 13 Dec 2026, UTC):
+[NASA JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) (Sun and Moon positions) ·
+[NASA: 2026 Geminids guide](https://www.nasa.gov/blogs/watch-the-skies/2026/12/08/dark-skies-dazzling-streaks-your-guide-to-the-2026-geminids/) (peak night, about 50/h, best around 3 a.m.) ·
+[NASA Science: Geminids](https://science.nasa.gov/solar-system/meteors-meteorites/geminids/) (150/h under perfect conditions, 35 km/s) ·
+[IMO working list](https://www.imo.net/files/data/vmdb/vmdbrad.txt) (radiant coordinates) ·
+[Open-Meteo](https://open-meteo.com/) (cloud forecast, not NASA)
+
 A phone-first web app for the **Geminid meteor shower, 13–15 December 2026** (ஜெமினிட் விண்கல் மழை), as seen from Chennai and nearby dark sites. It shows what's happening in the sky right now, tells you when to leave and when to look, and rings alarms on your iPhone.
 
 ## What it does
 
 | | |
 |---|---|
+| **Sources on top** | Links to NASA JPL Horizons, NASA, NASA Science, IMO and Open-Meteo sit under the title, each saying what it backs up and when it was retrieved. |
 | **Live sky** | A sky chart showing the radiant (in Gemini, near Castor) and the Moon. It updates every second. |
 | **Meteors per hour** | NASA's published rate for your sky, scaled by how high the radiant is. No number is shown where NASA gives none. |
 | **Night plan** | Times for leaving, starting to watch, the radiant at its highest, the best hour and dawn. There's a plan for each night (Sun 13 → Mon 14, Mon 14 → Tue 15). |
@@ -73,10 +81,13 @@ The only calculations in the app are geometry: sidereal time (IAU 1982), convers
 
 ## Sources
 
-- [EarthSky: Geminid meteor shower guide](https://earthsky.org/astronomy-essentials/everything-you-need-to-know-geminid-meteor-shower/)
-- [Star Walk: Geminids 2026](https://starwalk.space/en/news/geminid-meteor-shower)
-- [NASA: Your guide to the 2026 Geminids](https://www.nasa.gov/blogs/watch-the-skies/2026/12/08/dark-skies-dazzling-streaks-your-guide-to-the-2026-geminids/)
-- [Open-Meteo](https://open-meteo.com/) for cloud forecasts
+- [NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/): Sun and Moon ephemeris ([API](https://ssd-api.jpl.nasa.gov/doc/horizons.html))
+- [NASA Watch the Skies: Your guide to the 2026 Geminids](https://www.nasa.gov/blogs/watch-the-skies/2026/12/08/dark-skies-dazzling-streaks-your-guide-to-the-2026-geminids/)
+- [NASA Science: Geminids](https://science.nasa.gov/solar-system/meteors-meteorites/geminids/)
+- [International Meteor Organization: working list of visual meteor showers](https://www.imo.net/files/data/vmdb/vmdbrad.txt)
+- [Open-Meteo](https://open-meteo.com/) for cloud forecasts (not NASA)
+
+Earlier versions also used EarthSky and Star Walk peak-time estimates. Those were removed when the app switched to NASA-only figures.
 
 ## License
 
