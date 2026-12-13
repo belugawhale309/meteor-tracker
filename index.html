@@ -107,10 +107,11 @@ ul.tips{padding-left:20px;margin:0}
     </div>
     <p><b>1 · Calendar alerts (work when the phone is locked).</b> Open this page in Safari and tap:</p>
     <div class="row">
-      <a id="icsStatic" href="geminids-chennai.ics"><button class="alt" tabindex="-1">Add Chennai plan to Calendar</button></a>
+      <button class="alt" id="icsStatic">Add Chennai plan to Calendar</button>
       <button class="alt" id="icsLive">Add my current plan (.ics)</button>
     </div>
-    <p class="note">iPhone shows "Add All" → the events ring with alerts 60 and 15 minutes before. Calendar alerts follow the silent switch.</p>
+    <p class="status" id="icsState"></p>
+    <p class="note">iPhone shows "Add All" (in the Claude app, pick Calendar from the share sheet) → the events ring with alerts 60 and 15 minutes before. Calendar alerts follow the silent switch.</p>
     <p><b>2 · Loud alarm.</b> Clock-app alarms are the only ones that ring through silent mode. Set these:</p>
     <p id="clockTimes" style="font-size:20px;font-weight:600"></p>
     <button class="alt" id="copyTimes">Copy alarm times</button>
@@ -270,9 +271,21 @@ function icsText() {
     'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Geminids', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT'].join('\r\n'));
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//meteor-tracker//Geminids 2026//EN', 'CALSCALE:GREGORIAN', ...ev, 'END:VCALENDAR'].join('\r\n');
 }
-$('icsLive').onclick = () => {
-  const blob = new Blob([icsText()], { type: 'text/calendar' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'geminids-plan.ics'; document.body.append(a); a.click(); a.remove();
+let dl = null;
+if (window.claude && window.claude.use) window.claude.use('downloads').then((d) => { dl = d; }).catch(() => {});
+async function saveIcs(name, text) {
+  if (dl) {
+    try { await dl.save({ filename: name, data: text }); $('icsState').textContent = 'Saved. Open it and tap Add All.'; return; }
+    catch (e) { if (e && e.code === 'declined') { $('icsState').textContent = 'Not saved.'; return; } }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/calendar' })); a.download = name;
+  document.body.append(a); a.click(); a.remove();
+}
+$('icsLive').onclick = () => saveIcs('geminids-plan.ics', icsText());
+$('icsStatic').onclick = async () => {
+  try { const r = await fetch('geminids-chennai.ics'); if (!r.ok) throw 0; await saveIcs('geminids-chennai.ics', await r.text()); }
+  catch { saveIcs('geminids-plan.ics', icsText()); }
 };
 $('copyTimes').onclick = async () => {
   const txt = plan.ev.map((e) => `${fmt(e.t)} ${e.title}`).join('\n');
