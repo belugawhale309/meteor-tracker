@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Geminids over Chennai</title>
-<meta name="claude:search" content="A live meteor shower tracker for the December 2026 Geminids seen from Chennai. It shows where the radiant sits in the sky right now, an hour-by-hour forecast of meteors you can expect, the key times to leave and to look, and alarms that ring on the phone. Dark night-sky look with a round sky chart, like a stargazing planner app.">
+<meta name="claude:search" content="A live meteor shower tracker for the December 2026 Geminids seen from Chennai. It shows where the radiant sits in the sky right now, an hour-by-hour forecast of meteors you can expect, the key times to leave and to look, and alarms that ring on the phone. It can follow the viewer's own position live. Dark night-sky look with a round sky chart, like a stargazing planner app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Noto+Sans+Tamil:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -82,7 +82,7 @@ ul.tips{padding-left:20px;margin:0}
         <option value="5.5">Dark coast or village (5.5)</option>
         <option value="6.3">Truly dark hills (6.3)</option>
       </select>
-      <button class="alt" id="gps">Use my location</button>
+      <button class="alt" id="gps">Follow my location</button>
     </div>
     <p class="note" id="siteNote"></p>
   </section>
@@ -153,7 +153,7 @@ let place = SITES.find((s) => s.id === store.get('site', 'mahabs')) || SITES[2];
 let nightIdx = Date.now() > NIGHTS[1] - 6 * 36e5 ? 1 : 0;
 let wxHours = [], plan = null, armed = false, fired = new Set(), wakeLock = null, audio = null;
 
-$('site').innerHTML = SITES.map((s) => `<option value="${s.id}">${s.name}</option>`).join('') + '<option value="gps" hidden>My location</option>';
+$('site').innerHTML = '<option value="gps">My location (auto)</option>' + SITES.map((s) => `<option value="${s.id}">${s.name}</option>`).join('');
 $('site').value = place.id;
 $('lm').value = store.get('lm', String(place.lm));
 $('travel').value = store.get('travel', '60');
@@ -292,13 +292,73 @@ $('copyTimes').onclick = async () => {
   try { await navigator.clipboard.writeText(txt); $('copyTimes').textContent = 'Copied'; } catch { $('copyTimes').textContent = 'Copy blocked: write them down'; }
 };
 
+const CITY = { lat: 13.0827, lon: 80.2707 };
+function km(a, b) {
+  const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+// Rough sky darkness from distance to central Chennai's light dome. A guess; the viewer can override it.
+const lmFor = (d) => (d < 15 ? 3.5 : d < 35 ? 4.5 : d < 120 ? 5.5 : 6.3);
+
+let follow = store.get('follow', '1') === '1', watchId = null, lmManual = false, lastFix = null;
+function useFix(p) {
+  const here = { lat: p.coords.latitude, lon: p.coords.longitude };
+  if (lastFix && km(lastFix, here) < 0.5 && place.id === 'gps') return; // ignore GPS jitter
+  lastFix = here;
+  const dCity = km(CITY, here);
+  const near = SITES.filter((s) => s.id !== 'city').map((s) => ({ s, d: km(s, here) })).sort((a, b) => a.d - b.d)[0];
+  place = { id: 'gps', name: `My location (${here.lat.toFixed(3)}°N, ${here.lon.toFixed(3)}°E)`, lat: here.lat, lon: here.lon,
+    note: `Live GPS, ±${Math.round(p.coords.accuracy)} m · ${Math.round(dCity)} km from central Chennai · nearest suggested site: ${near.s.name.replace(/ \(.*\)/, '')}, ${Math.round(near.d)} km away. Sky darkness is estimated from distance to the city; change it if your sky looks different.` };
+  if (!lmManual) $('lm').value = String(lmFor(dCity));
+  $('site').value = 'gps';
+  render(); tick();
+}
+function geoFail(e) {
+  stopFollow();
+  if (place.id === 'gps') { place = SITES[2]; $('site').value = place.id; $('lm').value = place.lm; render(); tick(); }
+  $('siteNote').textContent = e && e.code === 1
+    ? 'Location permission is off. On iPhone: Settings → Privacy & Security → Location Services → Safari Websites → While Using. Or pick a site.'
+    : 'Couldn’t get your location here. Pick the nearest site instead.';
+}
+let retry = null;
+function geoErr(e) {
+  if (e && e.code === 1) return geoFail(e); // permission denied: stop for good
+  if (!lastFix) return geoFail(e);          // never got a position: fall back to a site
+  // Weak signal or timeout mid-drive: keep the last position and try again shortly.
+  $('siteNote').textContent = 'GPS signal lost for a moment. Using your last position and retrying…';
+  clearTimeout(retry);
+  retry = setTimeout(() => { if (follow) { const lf = lastFix; startFollow(); lastFix = lf; } }, 15000);
+}
+function startFollow() {
+  if (!navigator.geolocation) return geoFail();
+  follow = true; store.set('follow', '1');
+  $('gps').textContent = 'Following your location';
+  $('siteNote').textContent = 'Finding you…';
+  if (watchId != null) navigator.geolocation.clearWatch(watchId);
+  try { watchId = navigator.geolocation.watchPosition(useFix, geoErr, { enableHighAccuracy: false, maximumAge: 60000, timeout: 20000 }); }
+  catch (e) { geoFail(e); }
+}
+function stopFollow() {
+  follow = false; store.set('follow', '0');
+  if (watchId != null) navigator.geolocation.clearWatch(watchId);
+  watchId = null; $('gps').textContent = 'Follow my location';
+}
+
+const wxCache = new Map();
 async function loadWeather() {
   const el = $('wx');
   const link = `https://www.windy.com/${place.lat.toFixed(2)}/${place.lon.toFixed(2)}?clouds,${place.lat.toFixed(2)},${place.lon.toFixed(2)},10`;
   el.innerHTML = `Check the <a href="${link}">cloud forecast for this site</a> before leaving.`;
   try {
-    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}&hourly=cloud_cover&timezone=Asia%2FKolkata&forecast_days=3`);
-    const j = await r.json();
+    const key = `${place.lat.toFixed(1)},${place.lon.toFixed(1)}`; // ~10 km grid, refreshed every 30 min
+    let c = wxCache.get(key);
+    if (!c || Date.now() - c.at > 18e5) {
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${place.lat.toFixed(2)}&longitude=${place.lon.toFixed(2)}&hourly=cloud_cover&timezone=Asia%2FKolkata&forecast_days=3`);
+      if (!r.ok) throw 0;
+      c = { at: Date.now(), j: await r.json() }; wxCache.set(key, c);
+    }
+    const j = c.j;
     const from = new Date(NIGHTS[nightIdx] + 4 * 36e5), to = new Date(NIGHTS[nightIdx] + 11 * 36e5);
     wxHours = j.hourly.time.map((t, i) => [Date.parse(t + ':00+05:30'), j.hourly.cloud_cover[i]]);
     const vals = j.hourly.time.map((t, i) => [new Date(t + ':00+05:30'), j.hourly.cloud_cover[i]]).filter(([t]) => t >= from && t <= to).map(([, v]) => v);
@@ -308,20 +368,26 @@ async function loadWeather() {
   } catch {}
 }
 
-$('site').onchange = () => { const s = SITES.find((x) => x.id === $('site').value); if (s) { place = s; $('lm').value = s.lm; store.set('site', s.id); store.set('lm', s.lm); } render(); tick(); };
-$('lm').onchange = () => { store.set('lm', $('lm').value); render(); tick(); };
+$('site').onchange = () => {
+  if ($('site').value === 'gps') { lmManual = false; lastFix = null; return startFollow(); }
+  const s = SITES.find((x) => x.id === $('site').value);
+  if (s) { stopFollow(); place = s; $('lm').value = s.lm; lmManual = false; store.set('site', s.id); store.set('lm', s.lm); }
+  render(); tick();
+};
+$('lm').onchange = () => { lmManual = true; store.set('lm', $('lm').value); render(); tick(); };
 $('travel').onchange = () => { store.set('travel', $('travel').value); render(); tick(); };
 $('n0').onclick = () => { nightIdx = 0; render(); tick(); };
 $('n1').onclick = () => { nightIdx = 1; render(); tick(); };
-$('gps').onclick = () => {
-  if (!navigator.geolocation) return;
-  navigator.geolocation.getCurrentPosition((p) => {
-    place = { id: 'gps', name: 'My location', lat: p.coords.latitude, lon: p.coords.longitude, note: 'Using your phone’s position. Pick how dark the sky is above.' };
-    $('site').value = 'gps'; render(); tick();
-  }, () => { $('siteNote').textContent = 'Location not available here. Pick the nearest site instead.'; });
-};
+$('gps').onclick = () => { if (follow && watchId != null) { stopFollow(); $('siteNote').textContent = 'Stopped following. Pick a site or tap again.'; } else { lmManual = false; lastFix = null; startFollow(); } };
 
 render(); tick(); setInterval(tick, 1000); setInterval(render, 60000);
+// Auto-locate on open. Ask straight away unless the viewer turned following off; skip quietly if already denied.
+if (follow && navigator.geolocation) {
+  const go = () => startFollow();
+  if (navigator.permissions && navigator.permissions.query) {
+    navigator.permissions.query({ name: 'geolocation' }).then((st) => { if (st.state !== 'denied') go(); else geoFail({ code: 1 }); }).catch(go);
+  } else go();
+}
 }
 </script>
 </body>
