@@ -70,3 +70,7 @@ Treat the rates as a guide. Real counts vary with your eyes, the horizon around 
 - [Star Walk: Geminids 2026](https://starwalk.space/en/news/geminid-meteor-shower)
 - [NASA: Your guide to the 2026 Geminids](https://www.nasa.gov/blogs/watch-the-skies/2026/12/08/dark-skies-dazzling-streaks-your-guide-to-the-2026-geminids/)
 - [Open-Meteo](https://open-meteo.com/) for cloud forecasts
+
+## License
+
+[MIT](LICENSE) © 2026 belugawhale309
