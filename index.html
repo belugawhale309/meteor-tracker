@@ -138,10 +138,22 @@ ul.tips{padding-left:20px;margin:0}
 </main>
 <div id="ring" role="alertdialog" aria-live="assertive"><div id="ringTxt"></div><button id="stop">Stop alarm</button></div>
 
-<script src="ephemeris.js"></script>
-<script src="astro.js"></script>
+<script>
+// If a script fails to load or is stale, say so and offer a reload instead of leaving blank cards.
+window.addEventListener('error', function () {
+  var c = document.getElementById('clock'), v = document.getElementById('verdict');
+  if (c && c.textContent.indexOf('Loading') === 0) {
+    c.textContent = 'The sky data didn’t load.';
+    v.innerHTML = '<button id="reload">Tap to reload</button>';
+    document.getElementById('reload').onclick = function () { location.replace(location.pathname + '?r=' + Date.now()); };
+  }
+});
+</script>
+<script src="ephemeris.js?v=39124784"></script>
+<script src="astro.js?v=36efe2ac"></script>
 <script>
 {
+if (!window.Astro || !Astro.NASA || !window.EPHEM) throw new Error('stale or missing astro.js / ephemeris.js');
 const SITES = [
   { id: 'city', name: 'Chennai city (Marina)', lat: 13.0500, lon: 80.2824 },
   { id: 'kovalam', name: 'Kovalam beach, ECR', lat: 12.7900, lon: 80.2530 },

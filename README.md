@@ -36,6 +36,7 @@ If location is off, turn it on in Settings → Privacy & Security → Location S
 | `astro.js` | Interpolates the Horizons tables, places the IMO radiant, converts positions to your location, and holds NASA's published figures. |
 | `geminids-chennai.ics` | A ready-made calendar for both nights (south of Mahabalipuram, 60 min travel). |
 | `build-ics.js` | Rebuilds the `.ics` file: `node build-ics.js` |
+| `stamp.js` | Adds version tags to the script links after `astro.js` or `ephemeris.js` changes: `node stamp.js` |
 
 ## Run locally
 
