@@ -49,15 +49,37 @@
     return { alt, az };
   }
 
-  // IMO radiant (J2000) at time t, moved to the equinox of date with the standard annual precession rates.
-  function radiant(t) {
-    const dl = sollong(t) - IMO.sollongMax;
-    const ra = IMO.ra + IMO.dRa * dl, dec = IMO.dec + IMO.dDec * dl;
+  // J2000 position to the equinox of date with the standard annual precession rates.
+  function precess(ra, dec, t) {
     const yrs = (t - Date.UTC(2000, 0, 1, 12)) / (365.25 * 864e5);
     return {
       ra: ra + yrs * (3.075 + 1.336 * sin(ra) * Math.tan(dec * R)) * 15 / 3600,
       dec: dec + yrs * 20.04 * cos(ra) / 3600,
     };
+  }
+
+  // IMO radiant (J2000) at time t, moved to the equinox of date.
+  function radiant(t) {
+    const dl = sollong(t) - IMO.sollongMax;
+    return precess(IMO.ra + IMO.dRa * dl, IMO.dec + IMO.dDec * dl, t);
+  }
+
+  /* Bright stars and constellations around the radiant, from the Yale Bright Star Catalogue at
+   * NASA HEASARC (stars.js). Each constellation gets its stars' positions plus a centre for labelling. */
+  const STARS = root.STARS || (typeof require !== 'undefined' ? require('./stars.js') : null);
+  const sep = (a, b) => Math.acos(Math.min(1, sin(a.alt) * sin(b.alt) + cos(a.alt) * cos(b.alt) * cos(a.az - b.az))) / R;
+  function constellations(t, lat, lon) {
+    if (!STARS) return [];
+    const rad = (() => { const r = radiant(t); return altAz(r.ra, r.dec, lat, lon, t); })();
+    const pos = {};
+    for (const s of STARS.stars) { const p = precess(s.ra, s.dec, t); pos[s.name] = { ...s, ...altAz(p.ra, p.dec, lat, lon, t) }; }
+    return STARS.constellations.map((c) => {
+      const st = c.stars.map((n) => pos[n]);
+      let x = 0, y = 0, z = 0;
+      for (const p of st) { x += cos(p.alt) * Math.sin(p.az * R); y += cos(p.alt) * Math.cos(p.az * R); z += sin(p.alt); }
+      const centre = { alt: Math.atan2(z, Math.hypot(x, y)) / R, az: norm(Math.atan2(x, y) / R) };
+      return { name: c.name, stars: st, lines: c.lines.map(([a, b]) => [pos[a], pos[b]]), centre, fromRadiant: sep(centre, rad) };
+    });
   }
 
   // Time of IMO's predicted maximum (sollong 262.00) using the Horizons Sun.
@@ -103,7 +125,7 @@
     return { pts, hourly, firstDark, lastDark, moonset, transit, start };
   }
 
-  const api = { sky, night, rate, radiant, altAz, sollong, peakTime, NASA, IMO, T0, T1, EPHEM };
+  const api = { sky, night, rate, radiant, constellations, precess, altAz, sollong, peakTime, NASA, IMO, T0, T1, EPHEM };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Astro = api;
 })(typeof window !== 'undefined' ? window : globalThis);

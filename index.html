@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Geminids over Chennai</title>
-<meta name="claude:search" content="A live meteor shower tracker for the December 2026 Geminids seen from Chennai. It shows where the radiant sits in the sky right now, an hour-by-hour forecast of meteors you can expect, the key times to leave and to look, and alarms that ring on the phone. Its title changes to the place being watched from. It can follow the viewer's own position live, and links the source of every number at the top: NASA JPL Horizons positions, NASA's published shower rates and the IMO radiant. Dark night-sky look with a round sky chart, like a stargazing planner app.">
+<meta name="claude:search" content="A live meteor shower tracker for the December 2026 Geminids seen from Chennai. It shows where the radiant sits in the sky right now, an hour-by-hour forecast of meteors you can expect, the key times to leave and to look, and alarms that ring on the phone. Its title changes to the place being watched from. It lists which constellations to look at and offers an augmented-reality camera view that draws Gemini, the radiant and nearby constellations over the live sky. It can follow the viewer's own position live, and links the source of every number at the top: NASA JPL Horizons positions, NASA's published shower rates and the IMO radiant. Dark night-sky look with a round sky chart, like a stargazing planner app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Noto+Sans+Tamil:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -56,6 +56,21 @@ ul.tips{padding-left:20px;margin:0}
 .src a b{color:var(--acc);font-weight:600;margin-right:6px}
 .src a:hover{border-color:var(--acc)}
 .srcnote{font-size:13px;color:var(--dim);margin:0 0 4px}
+.look{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.look li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 12px;border-radius:12px;background:#0b0e1d}
+.look li.rad{outline:2px solid var(--hot)}
+.look b{font-size:17px}.look .pos{font-weight:700;color:var(--acc);text-align:end;white-space:nowrap}
+.look small{grid-column:1/-1;color:var(--dim)}
+.look li.down{opacity:.5}
+#ar{position:fixed;inset:0;z-index:8;background:#000;display:none}
+#ar.on{display:block}
+#ar video,#ar canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#arTop{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;background:linear-gradient(#000c,#0000);display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+#arHud{font-size:15px;line-height:1.35;text-shadow:0 1px 3px #000}
+#arHud b{color:var(--hot)}
+#arBottom{position:absolute;left:0;right:0;bottom:0;padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(#0000,#000c);font-size:14px}
+#arBottom label{display:flex;gap:10px;align-items:center}
+#arBottom input{flex:1;min-height:44px;padding:0}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -69,6 +84,7 @@ ul.tips{padding-left:20px;margin:0}
         <li><a href="https://ssd.jpl.nasa.gov/horizons/"><b>NASA JPL Horizons</b>Sun, Moon</a></li>
         <li><a href="https://www.nasa.gov/blogs/watch-the-skies/2026/12/08/dark-skies-dazzling-streaks-your-guide-to-the-2026-geminids/"><b>NASA</b>2026 guide</a></li>
         <li><a href="https://science.nasa.gov/solar-system/meteors-meteorites/geminids/"><b>NASA Science</b>Geminids</a></li>
+        <li><a href="https://heasarc.gsfc.nasa.gov/W3Browse/star-catalog/bsc5p.html"><b>NASA HEASARC</b>stars</a></li>
         <li><a href="https://www.imo.net/files/data/vmdb/vmdbrad.txt"><b>IMO</b>radiant</a></li>
         <li><a href="https://open-meteo.com/"><b>Open-Meteo</b>clouds, not NASA</a></li>
       </ul>
@@ -84,6 +100,14 @@ ul.tips{padding-left:20px;margin:0}
     </div>
     <svg id="chart" role="img" aria-label="Sky chart: horizon circle with the radiant and the Moon"></svg>
   </div>
+
+  <section>
+    <h2>Where to look right now</h2>
+    <p class="note">NASA: “the radiant sits in the constellation Gemini, the Twins.” Meteors trace back to it but can appear anywhere in the sky. Use these constellations as signposts. Star positions are from the Yale Bright Star Catalogue at NASA HEASARC.</p>
+    <ul class="look" id="look"></ul>
+    <p style="margin-top:14px"><button id="arBtn">Open AR sky view (camera)</button></p>
+    <p class="note">Point your phone at the sky to see Gemini, the radiant and the constellations drawn over the live camera view. It needs Safari on iPhone with camera and motion access. The compass can be off by 10–20°: line up a bright star with the correction slider.</p>
+  </section>
 
   <section>
     <h2>Where you're watching from</h2>
@@ -149,6 +173,12 @@ ul.tips{padding-left:20px;margin:0}
     <ul class="tips" id="sources"></ul>
   </section>
 </main>
+<div id="ar" role="dialog" aria-label="AR sky view">
+  <video id="arVid" playsinline muted autoplay></video>
+  <canvas id="arCv"></canvas>
+  <div id="arTop"><div id="arHud">Starting…</div><button id="arClose">Close</button></div>
+  <div id="arBottom"><label for="arOff">Compass correction <span id="arOffV">0°</span><input id="arOff" type="range" min="-45" max="45" step="1" value="0"></label></div>
+</div>
 <div id="ring" role="alertdialog" aria-live="assertive"><div id="ringTxt"></div><button id="stop">Stop alarm</button></div>
 
 <script>
@@ -163,7 +193,8 @@ window.addEventListener('error', function () {
 });
 </script>
 <script src="ephemeris.js?v=39124784"></script>
-<script src="astro.js?v=36efe2ac"></script>
+<script src="stars.js?v=459dbf6a"></script>
+<script src="astro.js?v=c779945d"></script>
 <script>
 {
 if (!window.Astro || !Astro.NASA || !window.EPHEM) throw new Error('stale or missing astro.js / ephemeris.js');
@@ -267,10 +298,35 @@ function tick() {
     : s.moon.alt > 0 ? `Dark and the radiant is ${s.radiant.alt.toFixed(0)}° up. The Moon is still up, ${Math.round(s.moon.illum * 100)}% lit.`
     : `Dark, Moon down, radiant ${s.radiant.alt.toFixed(0)}° up. Good time to watch; NASA says best around 3 a.m.`;
   draw(s);
+  look(now);
   if (armed) for (const e of plan.ev) {
     const key = nightIdx + e.id;
     if (!fired.has(key) && now >= e.t && now - e.t < 10 * 60000) { fired.add(key); ring(e); }
   }
+}
+
+const ROLE = {
+  Gemini: 'The radiant is here. Find the twin bright stars Castor and Pollux.',
+  Orion: 'Easy signpost: three stars in a row (the Belt). Red Betelgeuse is the shoulder nearest Gemini.',
+  Taurus: 'Orange Aldebaran and the Pleiades cluster.',
+  Auriga: 'Brilliant Capella. Its pentagon borders Gemini.',
+  'Canis Minor': 'Bright Procyon, south of Pollux.',
+  'Canis Major': 'Sirius, the brightest star in the night sky.',
+  Cancer: 'Faint. Lies between Gemini and Leo.',
+  Leo: 'Regulus and the “sickle”, east of Cancer.',
+  Perseus: 'Mirfak, north of Taurus.',
+};
+let lookAt = 0;
+function look(now) {
+  if (now - lookAt < 30000) return; lookAt = now;
+  const cs = Astro.constellations(now, place.lat, place.lon);
+  cs.sort((a, b) => (a.name === 'Gemini' ? -1 : b.name === 'Gemini' ? 1 : a.fromRadiant - b.fromRadiant));
+  $('look').innerHTML = cs.map((c) => {
+    const up = c.centre.alt > 0;
+    const pos = up ? `${c.centre.alt.toFixed(0)}° up, ${compass(c.centre.az)}` : 'below horizon';
+    const dist = c.name === 'Gemini' ? 'radiant' : `${c.fromRadiant.toFixed(0)}° from radiant`;
+    return `<li class="${c.name === 'Gemini' ? 'rad' : ''} ${up ? '' : 'down'}"><b>${c.name}</b><span class="pos">${pos}</span><small>${dist} · ${ROLE[c.name] || ''}</small></li>`;
+  }).join('');
 }
 
 function draw(s) {
@@ -279,6 +335,11 @@ function draw(s) {
   const rings = [0, 30, 60].map((a) => `<circle cx="${c}" cy="${c}" r="${R * (90 - a) / 90}" fill="${a ? 'none' : '#0d1124'}" stroke="#252b4a"/>`).join('');
   const lbl = [['N', 0], ['E', 90], ['S', 180], ['W', 270]].map(([t, az]) => { const [x, y] = pos(-9, az); return `<text x="${x}" y="${y + 6}" text-anchor="middle" fill="#9aa3c7" font-size="18" font-weight="600">${t}</text>`; }).join('');
   let body = '';
+  for (const c of Astro.constellations(s.t, place.lat, place.lon)) {
+    for (const [a, b] of c.lines) if (a.alt > 0 && b.alt > 0) { const [x1, y1] = pos(a.alt, a.az), [x2, y2] = pos(b.alt, b.az); body += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#3a4a7a" stroke-width="1.2"/>`; }
+    for (const st of c.stars) if (st.alt > 0) { const [x, y] = pos(st.alt, st.az); body += `<circle cx="${x}" cy="${y}" r="${Math.max(1.2, 4 - st.vmag)}" fill="#dfe6ff"/>`; }
+    if (c.centre.alt > 5) { const [x, y] = pos(c.centre.alt, c.centre.az); body += `<text x="${x}" y="${y + 18}" text-anchor="middle" fill="${c.name === 'Gemini' ? '#ff9b80' : '#8f9bd0'}" font-size="12">${c.name}</text>`; }
+  }
   if (s.radiant.alt > 0) {
     const [x, y] = pos(s.radiant.alt, s.radiant.az);
     const streaks = [20, 75, 140, 200, 260, 320].map((a, i) => { const L = 40 + (i % 3) * 22, r = a * Math.PI / 180; return `<line x1="${x + 18 * Math.cos(r)}" y1="${y + 18 * Math.sin(r)}" x2="${x + (18 + L) * Math.cos(r)}" y2="${y + (18 + L) * Math.sin(r)}" stroke="#7fd1ff" stroke-width="2" stroke-linecap="round" opacity=".7"/>`; }).join('');
@@ -435,6 +496,7 @@ async function loadWeather() {
   } catch {}
 }
 
+$('site').addEventListener('change', () => { lookAt = 0; });
 $('site').onchange = () => {
   if ($('site').value === 'gps') { lastFix = null; return startFollow(); }
   const s = SITES.find((x) => x.id === $('site').value);
@@ -447,12 +509,135 @@ $('n0').onclick = () => { nightIdx = 0; render(); tick(); };
 $('n1').onclick = () => { nightIdx = 1; render(); tick(); };
 $('gps').onclick = () => { if (follow && watchId != null) { stopFollow(); $('siteNote').textContent = 'Stopped following. Pick a site or tap again.'; } else { lastFix = null; startFollow(); } };
 
+/* ---------- AR sky view ----------
+ * Camera: getUserMedia (back camera). Orientation: deviceorientation; on iPhone, webkitCompassHeading gives
+ * true-north heading. Device frame -> Earth frame (East, North, Up) is Rz(alpha)·Rx(beta)·Ry(gamma) (W3C spec);
+ * the back camera looks along the device's -z axis. Field of view is approximate (~65° along the long side). */
+const AR = { on: false, a: null, b: 0, g: 0, acc: null, abs: false, stream: null, off: +store.get('arOff', '0'), last: 0 };
+const FOV_LONG = 65;
+const rr = Math.PI / 180;
+function arMatrix() {
+  const a = (AR.a + AR.off) * rr, b = AR.b * rr, g = AR.g * rr;
+  const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
+  return [ // rows of Rz·Rx·Ry
+    [ca * cg - sa * sb * sg, -sa * cb, ca * sg + sa * sb * cg],
+    [sa * cg + ca * sb * sg, ca * cb, sa * sg - ca * sb * cg],
+    [-cb * sg, sb, cb * cg],
+  ];
+}
+function onOri(e) {
+  if (e.webkitCompassHeading != null && !isNaN(e.webkitCompassHeading)) { AR.a = 360 - e.webkitCompassHeading; AR.abs = true; AR.acc = e.webkitCompassAccuracy; }
+  else if (e.alpha != null) { AR.a = e.alpha; AR.abs = AR.abs || e.absolute === true || e.type === 'deviceorientationabsolute'; }
+  if (e.beta != null) { AR.b = e.beta; AR.g = e.gamma; }
+  AR.last = Date.now();
+}
+async function startAR() {
+  const DOE = window.DeviceOrientationEvent;
+  let motion = true;
+  try { if (DOE && typeof DOE.requestPermission === 'function') motion = (await DOE.requestPermission()) !== 'denied'; } catch { motion = false; }
+  AR.denied = !motion;
+  $('ar').classList.add('on'); AR.on = true;
+  $('arOff').value = AR.off; $('arOffV').textContent = `${AR.off}°`;
+  if (motion) { addEventListener('deviceorientationabsolute', onOri); addEventListener('deviceorientation', onOri); }
+  try {
+    AR.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    $('arVid').srcObject = AR.stream; await $('arVid').play();
+  } catch { $('arVid').removeAttribute('src'); AR.noCam = true; }
+  try { AR.lock = await navigator.wakeLock.request('screen'); } catch {}
+  AR.started = Date.now();
+  requestAnimationFrame(arFrame);
+}
+function stopAR() {
+  AR.on = false; $('ar').classList.remove('on');
+  removeEventListener('deviceorientationabsolute', onOri); removeEventListener('deviceorientation', onOri);
+  if (AR.stream) AR.stream.getTracks().forEach((t) => t.stop()); AR.stream = null;
+  try { AR.lock && AR.lock.release(); } catch {}
+}
+function arFrame() {
+  if (!AR.on) return;
+  const cv = $('arCv'), dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+  const hud = $('arHud');
+  if (AR.a == null) {
+    hud.innerHTML = AR.denied ? 'Motion access was refused. iPhone: Settings → Apps → Safari → Motion &amp; Orientation Access, then reload.'
+      : Date.now() - AR.started > 2500
+      ? 'No motion data. Use Safari on iPhone and allow Motion &amp; Orientation access (Settings → Safari).'
+      : 'Waiting for the compass…';
+    return requestAnimationFrame(arFrame);
+  }
+  const M = arMatrix(), now = Date.now();
+  const ang = ((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0) * rr;
+  const f = (Math.max(W, H) / 2) / Math.tan(FOV_LONG / 2 * rr);
+  const P = (alt, az) => {
+    const w = [Math.cos(alt * rr) * Math.sin(az * rr), Math.cos(alt * rr) * Math.cos(az * rr), Math.sin(alt * rr)];
+    const d = [0, 1, 2].map((i) => M[0][i] * w[0] + M[1][i] * w[1] + M[2][i] * w[2]); // Mᵀ·w
+    const depth = -d[2];
+    const xs = d[0] * Math.cos(ang) - d[1] * Math.sin(ang), ys = d[0] * Math.sin(ang) + d[1] * Math.cos(ang);
+    return { x: W / 2 + f * xs / Math.max(depth, 1e-3), y: H / 2 - f * ys / Math.max(depth, 1e-3), front: depth > 0.05, dx: xs, dy: ys };
+  };
+  const vis = (p) => p.front && p.x > -50 && p.x < W + 50 && p.y > -50 && p.y < H + 50;
+  x.lineCap = 'round'; x.font = '600 15px Outfit, system-ui, sans-serif'; x.textAlign = 'center';
+  x.shadowColor = '#000'; x.shadowBlur = 4;
+  // horizon and compass points
+  x.strokeStyle = '#7be0a6aa'; x.lineWidth = 2; x.beginPath(); let pen = false;
+  for (let az = 0; az <= 360; az += 2) { const p = P(0, az); if (p.front) { pen ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y); pen = true; } else pen = false; }
+  x.stroke();
+  for (const [t, az] of [['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SW', 225], ['W', 270], ['NW', 315]]) { const p = P(0, az); if (vis(p)) { x.fillStyle = '#7be0a6'; x.fillText(t, p.x, p.y - 8); } }
+  // constellations
+  for (const c of Astro.constellations(now, place.lat, place.lon)) {
+    x.strokeStyle = c.name === 'Gemini' ? '#ffb39ecc' : '#9fb4ff99'; x.lineWidth = c.name === 'Gemini' ? 2.5 : 1.5;
+    for (const [a, b] of c.lines) { const p = P(a.alt, a.az), q = P(b.alt, b.az); if (p.front && q.front && (vis(p) || vis(q))) { x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(q.x, q.y); x.stroke(); } }
+    for (const st of c.stars) { const p = P(st.alt, st.az); if (!vis(p)) continue;
+      x.fillStyle = '#fff'; x.beginPath(); x.arc(p.x, p.y, Math.max(2, 5.5 - st.vmag * 1.3), 0, 7); x.fill();
+      if (st.vmag < 1.7) { x.fillStyle = '#e8ecff'; x.font = '13px Outfit, system-ui, sans-serif'; x.fillText(st.name, p.x, p.y + 18); x.font = '600 15px Outfit, system-ui, sans-serif'; } }
+    const p = P(c.centre.alt, c.centre.az);
+    if (vis(p)) { x.fillStyle = c.name === 'Gemini' ? '#ff9b80' : '#b7c3ff'; x.fillText(c.name.toUpperCase(), p.x, p.y - 22); }
+  }
+  // Moon
+  const s = Astro.sky(now, place.lat, place.lon);
+  const pm = P(s.moon.alt, s.moon.az);
+  if (vis(pm)) { x.fillStyle = '#f4f1e0'; x.beginPath(); x.arc(pm.x, pm.y, 12, 0, 7); x.fill(); x.fillText('Moon', pm.x, pm.y + 30); }
+  // radiant
+  const pr = P(s.radiant.alt, s.radiant.az);
+  if (vis(pr)) {
+    x.strokeStyle = '#7fd1ff'; x.lineWidth = 2;
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.3; x.beginPath(); x.moveTo(pr.x + 26 * Math.cos(a), pr.y + 26 * Math.sin(a)); x.lineTo(pr.x + 80 * Math.cos(a), pr.y + 80 * Math.sin(a)); x.stroke(); }
+    x.strokeStyle = '#ff7a59'; x.lineWidth = 4; x.beginPath(); x.arc(pr.x, pr.y, 18, 0, 7); x.stroke();
+    x.fillStyle = '#ff7a59'; x.fillText('Geminid radiant', pr.x, pr.y + 46);
+  } else {
+    // arrow at the screen edge towards the radiant
+    let dx = pr.dx, dy = -pr.dy; if (!pr.front && Math.hypot(dx, dy) < 1e-6) dy = -1;
+    const k = Math.min((W / 2 - 40) / Math.abs(dx || 1e-6), (H / 2 - 90) / Math.abs(dy || 1e-6));
+    const ax = W / 2 + dx * k, ay = H / 2 + dy * k, th = Math.atan2(dy, dx);
+    x.fillStyle = '#ff7a59'; x.beginPath(); x.moveTo(ax + 22 * Math.cos(th), ay + 22 * Math.sin(th));
+    x.lineTo(ax + 14 * Math.cos(th + 2.4), ay + 14 * Math.sin(th + 2.4)); x.lineTo(ax + 14 * Math.cos(th - 2.4), ay + 14 * Math.sin(th - 2.4)); x.fill();
+    x.fillText('Radiant', ax - 30 * Math.cos(th), ay - 30 * Math.sin(th) + 5);
+  }
+  // HUD: where the camera points and where the radiant is
+  const cam = [-M[0][2], -M[1][2], -M[2][2]];
+  const cAlt = Math.asin(Math.max(-1, Math.min(1, cam[2]))) / rr, cAz = ((Math.atan2(cam[0], cam[1]) / rr) + 360) % 360;
+  let dAz = ((s.radiant.az - cAz + 540) % 360) - 180, dAlt = s.radiant.alt - cAlt;
+  const turn = Math.abs(dAz) < 6 && Math.abs(dAlt) < 6 ? '<b>Radiant ahead</b>'
+    : `Radiant: ${Math.abs(dAz) >= 6 ? `turn ${dAz > 0 ? 'right' : 'left'} ${Math.abs(dAz).toFixed(0)}°` : ''}${Math.abs(dAz) >= 6 && Math.abs(dAlt) >= 6 ? ', ' : ''}${Math.abs(dAlt) >= 6 ? `tilt ${dAlt > 0 ? 'up' : 'down'} ${Math.abs(dAlt).toFixed(0)}°` : ''}`;
+  hud.innerHTML = `Pointing ${cAz.toFixed(0)}° ${compass(cAz)}, ${cAlt.toFixed(0)}° up<br>${turn}`
+    + (s.radiant.alt <= 0 ? '<br>The radiant is below the horizon now.' : '')
+    + (AR.acc != null && AR.acc >= 0 ? `<br>Compass accuracy ±${Math.round(AR.acc)}°` : !AR.abs ? '<br>Compass not absolute: use the correction slider.' : '')
+    + (AR.noCam ? '<br>Camera unavailable: showing the sky map only.' : '');
+  requestAnimationFrame(arFrame);
+}
+$('arBtn').onclick = startAR;
+$('arClose').onclick = stopAR;
+$('arOff').oninput = () => { AR.off = +$('arOff').value; $('arOffV').textContent = `${AR.off}°`; store.set('arOff', AR.off); };
+window.__ar = { AR, arMatrix };
+
 const N = Astro.NASA, I = Astro.IMO;
 const SRC = [
   ['Sun and Moon positions, moonset, darkness and dawn, Moon phase', 'NASA/JPL Horizons ephemeris, fetched for Chennai every 5 minutes across both nights. This page converts the positions to your exact location.', 'https://ssd.jpl.nasa.gov/horizons/'],
   ['Peak night, rates, best time, active dates', `NASA: peak ${N.peakNight}; active ${N.active}; about ${N.rateDark}/h under clear, dark skies (closer to ${N.rateDarkMax} under truly dark skies); ${N.ratePerfect}/h under perfect conditions; best around 3 a.m. local time.`, 'https://www.nasa.gov/blogs/watch-the-skies/2026/12/08/dark-skies-dazzling-streaks-your-guide-to-the-2026-geminids/'],
   ['Speed and parent body', `NASA: ${N.speedKms} km/s; from asteroid ${N.parent}.`, 'https://science.nasa.gov/solar-system/meteors-meteorites/geminids/'],
   ['Radiant coordinates', `NASA names only the constellation Gemini. Coordinates are from the International Meteor Organization working list: RA ${I.ra}°, Dec +${I.dec}° at solar longitude ${I.sollongMax}° (reached ${Astro.peakTime ? fmt(Astro.peakTime, { day: 'numeric', month: 'short' }) + ' IST' : '14 Dec'}, computed from the NASA Sun), moving ${I.dRa}° and ${I.dDec}° per degree.`, 'https://www.imo.net/files/data/vmdb/vmdbrad.txt'],
+  ['Constellation star positions', 'Yale Bright Star Catalogue (5th revised edition) at NASA HEASARC: 27 bright stars in Gemini and the constellations around it. Stick-figure lines are for orientation only.', 'https://heasarc.gsfc.nasa.gov/W3Browse/star-catalog/bsc5p.html'],
   ['Place name in the title', 'OpenStreetMap Nominatim, from your GPS position. Not NASA. Preset sites use their own names.', 'https://nominatim.openstreetmap.org/'],
   ['Cloud forecast', 'Open-Meteo. Not NASA, which does not forecast weather. Used only for warnings and never changes the meteor rate.', 'https://open-meteo.com/'],
   ['Rate at a given time', 'NASA’s figure × sin(radiant height), the standard correction for a radiant below the zenith. No other adjustment. NASA gives no number for suburban or city skies or for the night after the peak, so none is shown.', ''],
