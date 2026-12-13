@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080a14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Geminids over Chennai</title>
+<meta name="claude:search" content="A live meteor shower tracker for the December 2026 Geminids seen from Chennai. It shows where the radiant sits in the sky right now, an hour-by-hour forecast of meteors you can expect, the key times to leave and to look, and alarms that ring on the phone. Dark night-sky look with a round sky chart, like a stargazing planner app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Noto+Sans+Tamil:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#080a14;--panel:#111528;--line:#252b4a;--ink:#eef1fb;--dim:#9aa3c7;--acc:#7fd1ff;--hot:#ff7a59;--ok:#7be0a6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:1240px;margin:0 auto;padding:16px}
+h1{font-size:clamp(32px,7vw,52px);line-height:1.05;margin:8px 0 4px;font-weight:800}
+h2{font-size:22px;margin:0 0 12px}
+.ta{font-family:"Noto Sans Tamil",sans-serif;color:var(--dim);font-size:16px}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:center}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+#chart{width:100%;max-width:460px;aspect-ratio:1;display:block;margin:0 auto}
+.now{font-size:15px;color:var(--dim)}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.big div{background:var(--panel);border-radius:14px;padding:12px 14px}
+.big b{display:block;font-size:34px;line-height:1.1;font-weight:800}
+.big span{font-size:14px;color:var(--dim)}
+#verdict{font-size:19px;font-weight:600;margin:8px 0}
+section{background:var(--panel);border-radius:18px;padding:18px;margin:18px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+select,input,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#0b0e1d;color:var(--ink);padding:0 12px}
+button{background:var(--acc);color:#05111c;border:0;font-weight:600;cursor:pointer}
+button.alt{background:#1c2242;color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+a{color:var(--acc)}
+.tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button[aria-pressed=true]{background:var(--hot);color:#1a0700}
+.tabs button[aria-pressed=false]{background:#1c2242;color:var(--ink)}
+.bars{display:grid;gap:4px}
+.bar{display:grid;grid-template-columns:56px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:14px}
+.bar i{display:block;height:16px;border-radius:4px;background:var(--acc)}
+.bar.dim i{background:#3a4270}.bar.now-row{color:var(--hot);font-weight:600}.bar.now-row i{background:var(--hot)}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.steps li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:baseline}
+.steps time{font-size:22px;font-weight:800;color:var(--acc)}
+.steps li.past{opacity:.45}
+.steps small{color:var(--dim);display:block}
+#ring{position:fixed;inset:0;background:#ff7a59;color:#1a0700;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:9;font-size:28px;font-weight:800}
+#ring button{margin-top:24px;background:#1a0700;color:#fff;font-size:20px;padding:0 28px}
+.note{color:var(--dim);font-size:14px}
+.status{font-size:15px;margin-top:8px}
+ul.tips{padding-left:20px;margin:0}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <div>
+      <h1>Geminids over Chennai</h1>
+      <div class="ta">ஜெமினிட் விண்கல் மழை · 13–15 December 2026</div>
+      <p class="now" id="clock">Loading sky…</p>
+      <p id="verdict"></p>
+      <div class="big">
+        <div><b id="rate">–</b><span id="rateLbl">meteors you'd see per hour right now</span></div>
+        <div><b id="radAlt">–</b><span>radiant height (in Gemini, near Castor)</span></div>
+        <div><b id="nextEv">–</b><span id="nextLbl">next key moment</span></div>
+        <div><b id="moonTxt">–</b><span>Moon</span></div>
+      </div>
+    </div>
+    <svg id="chart" role="img" aria-label="Sky chart: horizon circle with the radiant and the Moon"></svg>
+  </div>
+
+  <section>
+    <h2>Where you're watching from</h2>
+    <div class="row">
+      <select id="site" aria-label="Viewing site"></select>
+      <select id="lm" aria-label="Sky darkness">
+        <option value="3.5">City lights (stars to mag 3.5)</option>
+        <option value="4.5">Suburb / beach near city (4.5)</option>
+        <option value="5.5">Dark coast or village (5.5)</option>
+        <option value="6.3">Truly dark hills (6.3)</option>
+      </select>
+      <button class="alt" id="gps">Use my location</button>
+    </div>
+    <p class="note" id="siteNote"></p>
+  </section>
+
+  <section>
+    <div class="tabs" role="group" aria-label="Night">
+      <button id="n0" aria-pressed="true">Tonight · Sun 13 → Mon 14</button>
+      <button id="n1" aria-pressed="false">Mon 14 → Tue 15</button>
+    </div>
+    <h2>Plan for the night (IST)</h2>
+    <ol class="steps" id="steps"></ol>
+    <h2 style="margin-top:20px">Meteors per hour you can expect</h2>
+    <div class="bars" id="bars"></div>
+    <p class="note">Assumes clear sky. Peak predictions differ (05:44 UT vs ~14:00 UT on 14 Dec), so the model holds ZHR 150 across 08:30–19:30 IST on Monday and tapers either side.</p>
+  </section>
+
+  <section>
+    <h2>Alarms on your iPhone</h2>
+    <div class="row">
+      <label for="travel">Travel time to site</label>
+      <select id="travel"><option value="0">0 min</option><option value="30">30 min</option><option value="60" selected>60 min</option><option value="90">90 min</option><option value="120">2 h</option></select>
+    </div>
+    <p><b>1 · Calendar alerts (work when the phone is locked).</b> Open this page in Safari and tap:</p>
+    <div class="row">
+      <a id="icsStatic" href="geminids-chennai.ics"><button class="alt" tabindex="-1">Add Chennai plan to Calendar</button></a>
+      <button class="alt" id="icsLive">Add my current plan (.ics)</button>
+    </div>
+    <p class="note">iPhone shows "Add All" → the events ring with alerts 60 and 15 minutes before. Calendar alerts follow the silent switch.</p>
+    <p><b>2 · Loud alarm.</b> Clock-app alarms are the only ones that ring through silent mode. Set these:</p>
+    <p id="clockTimes" style="font-size:20px;font-weight:600"></p>
+    <button class="alt" id="copyTimes">Copy alarm times</button>
+    <p><b>3 · Keep this page open as an alarm.</b> Arming keeps the screen awake and rings here at each key moment.</p>
+    <button id="arm">Arm in-page alarms</button>
+    <p class="status" id="armState"></p>
+  </section>
+
+  <section>
+    <h2>Before you go</h2>
+    <ul class="tips">
+      <li><b>Clouds decide everything.</b> Mid-December is still north-east monsoon season. <span id="wx">Check the cloud forecast for your site before leaving.</span></li>
+      <li><b>Get out of the city glow.</b> From central Chennai you'd see roughly a quarter of what a dark coast gives you.</li>
+      <li><b>Don't stare at Gemini.</b> Lie back and look about 45° away from the radiant, as high as possible; meteors there have longer trails.</li>
+      <li><b>Give your eyes 20 minutes.</b> No phone screens: turn the brightness down or use Night Shift + red filter.</li>
+      <li>Watch for at least an hour. Meteors come in bursts and lulls.</li>
+    </ul>
+  </section>
+</main>
+<div id="ring" role="alertdialog" aria-live="assertive"><div id="ringTxt"></div><button id="stop">Stop alarm</button></div>
+
+<script src="astro.js"></script>
+<script>
+{
+const SITES = [
+  { id: 'city', name: 'Chennai city (Marina)', lat: 13.0500, lon: 80.2824, lm: 3.5, note: 'Heavy light pollution: expect only the brightest meteors.' },
+  { id: 'kovalam', name: 'Kovalam beach, ECR (~40 km)', lat: 12.7900, lon: 80.2530, lm: 4.5, note: 'Sea to the east is dark; city glow to the north. About an hour from central Chennai.' },
+  { id: 'mahabs', name: 'South of Mahabalipuram, ECR (~65 km)', lat: 12.5600, lon: 80.1780, lm: 5.5, note: 'Darker beaches past Mamallapuram. Go with company; tell someone your spot.' },
+  { id: 'pulicat', name: 'Pulicat lake shore (~60 km north)', lat: 13.4180, lon: 80.3170, lm: 5.5, note: 'Flat, open horizons over water. Roads are quiet late at night.' },
+  { id: 'yelagiri', name: 'Yelagiri hills (~230 km)', lat: 12.5800, lon: 78.6400, lm: 6.3, note: 'Darkest option within reach, around 1,000 m up. Needs leaving by early evening.' },
+];
+const NIGHTS = [Date.UTC(2026, 11, 13, 12, 30), Date.UTC(2026, 11, 14, 12, 30)]; // 18:00 IST
+const $ = (id) => document.getElementById(id);
+const fmt = (t, o) => new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour12: false, hour: '2-digit', minute: '2-digit', ...o }).format(t);
+const compass = (az) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(az / 45) % 8];
+const store = { get(k, d) { try { return localStorage.getItem(k) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} } };
+
+let place = SITES.find((s) => s.id === store.get('site', 'mahabs')) || SITES[2];
+let nightIdx = Date.now() > NIGHTS[1] - 6 * 36e5 ? 1 : 0;
+let wxHours = [], plan = null, armed = false, fired = new Set(), wakeLock = null, audio = null;
+
+$('site').innerHTML = SITES.map((s) => `<option value="${s.id}">${s.name}</option>`).join('') + '<option value="gps" hidden>My location</option>';
+$('site').value = place.id;
+$('lm').value = store.get('lm', String(place.lm));
+$('travel').value = store.get('travel', '60');
+
+function events() {
+  const n = Astro.night(NIGHTS[nightIdx], place.lat, place.lon, +$('lm').value);
+  const travel = +$('travel').value * 60000;
+  const start = n.usable.t;
+  const ev = [];
+  if (travel) ev.push({ id: 'leave', t: start - travel, title: 'Leave for your site', sub: `${$('travel').value} min drive so you're settled when the radiant clears 30°` });
+  ev.push({ id: 'start', t: start, title: 'Start watching', sub: `Radiant ${n.usable.radiant.alt.toFixed(0)}° up in the ${compass(n.usable.radiant.az)}; Moon ${n.moonset && n.moonset.t < start ? 'already set' : 'still up, low in the west'}` });
+  ev.push({ id: 'transit', t: n.transit.t, title: 'Radiant highest', sub: `${n.transit.radiant.alt.toFixed(0)}° up, almost overhead to the north. Meteors fall in every direction` });
+  ev.push({ id: 'best', t: n.best.t, title: 'Best hour begins', sub: `About ${Math.round(n.best.rate)} meteors/hour expected with this sky` });
+  ev.push({ id: 'dawn', t: n.lastDark.t, title: 'Dawn ends the show', sub: 'Astronomical twilight starts; rates fade quickly' });
+  ev.sort((a, b) => a.t - b.t);
+  return { n, ev };
+}
+
+function render() {
+  plan = events();
+  $('n0').setAttribute('aria-pressed', nightIdx === 0); $('n1').setAttribute('aria-pressed', nightIdx === 1);
+  $('siteNote').textContent = place.note || '';
+  const now = Date.now();
+  $('steps').innerHTML = plan.ev.map((e) => `<li class="${e.t < now ? 'past' : ''}"><time>${fmt(e.t)}</time><div><b>${e.title}</b><small>${e.sub}</small></div></li>`).join('');
+  const max = Math.max(...plan.n.hourly.map((p) => p.rate), 1);
+  $('bars').innerHTML = plan.n.hourly.map((p) => {
+    const cur = now >= p.t && now < p.t + 18e5;
+    return `<div class="bar ${p.dark ? '' : 'dim'} ${cur ? 'now-row' : ''}"><span>${fmt(p.t)}</span><i style="width:${Math.max(1, p.rate / max * 100)}%"></i><span>${Math.round(p.rate)}</span></div>`;
+  }).join('');
+  $('clockTimes').textContent = plan.ev.filter((e) => e.id !== 'dawn').map((e) => fmt(e.t)).join(' · ');
+  loadWeather();
+}
+
+function tick() {
+  const now = Date.now();
+  const s = Astro.sky(now, place.lat, place.lon, +$('lm').value);
+  $('clock').textContent = `${fmt(now, { weekday: 'short', day: 'numeric', month: 'short', second: '2-digit' })} IST · ${place.name}`;
+  const wx = wxHours.find(([t]) => now >= t && now < t + 36e5);
+  const cc = wx ? wx[1] : null;
+  const seen = cc == null ? s.rate : s.rate * (1 - cc / 100);
+  $('rate').textContent = Math.round(seen);
+  $('radAlt').textContent = s.radiant.alt > 0 ? `${s.radiant.alt.toFixed(0)}° ${compass(s.radiant.az)}` : 'Below horizon';
+  $('moonTxt').textContent = s.moon.alt > 0 ? `${Math.round(s.moon.illum * 100)}% · ${s.moon.alt.toFixed(0)}° ${compass(s.moon.az)}` : `Set (${Math.round(s.moon.illum * 100)}% lit)`;
+  const next = plan.ev.find((e) => e.t > now);
+  if (next) { const m = Math.round((next.t - now) / 60000); $('nextEv').textContent = m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m} min`; $('nextLbl').textContent = `until “${next.title}” at ${fmt(next.t)}`; }
+  else { $('nextEv').textContent = 'Done'; $('nextLbl').textContent = 'this night is over'; }
+  $('verdict').textContent = s.sun.alt > -6 ? 'Daylight or twilight. Nothing to see yet.'
+    : s.radiant.alt <= 0 ? 'Radiant hasn’t risen. Rest now; the show starts later.'
+    : cc != null && cc >= 70 ? `Prime time, but ${cc}% cloud forecast here. Check the sky before driving.`
+    : s.rate >= 30 ? 'Go now. This is prime time.'
+    : s.rate >= 10 ? 'Worth watching. It gets better as Gemini climbs.'
+    : 'Low rates from here. A darker site helps a lot.';
+  $('rateLbl').textContent = cc == null ? 'meteors per hour right now, if clear' : `meteors per hour right now, after ${cc}% forecast cloud`;
+  draw(s);
+  if (armed) for (const e of plan.ev) {
+    const key = nightIdx + e.id;
+    if (!fired.has(key) && now >= e.t && now - e.t < 10 * 60000) { fired.add(key); ring(e); }
+  }
+}
+
+function draw(s) {
+  const svg = $('chart'), W = 400, c = W / 2, R = 180;
+  const pos = (alt, az) => { const r = R * (90 - alt) / 90; return [c + r * Math.sin(az * Math.PI / 180), c - r * Math.cos(az * Math.PI / 180)]; };
+  const rings = [0, 30, 60].map((a) => `<circle cx="${c}" cy="${c}" r="${R * (90 - a) / 90}" fill="${a ? 'none' : '#0d1124'}" stroke="#252b4a"/>`).join('');
+  const lbl = [['N', 0], ['E', 90], ['S', 180], ['W', 270]].map(([t, az]) => { const [x, y] = pos(-9, az); return `<text x="${x}" y="${y + 6}" text-anchor="middle" fill="#9aa3c7" font-size="18" font-weight="600">${t}</text>`; }).join('');
+  let body = '';
+  if (s.radiant.alt > 0) {
+    const [x, y] = pos(s.radiant.alt, s.radiant.az);
+    const streaks = [20, 75, 140, 200, 260, 320].map((a, i) => { const L = 40 + (i % 3) * 22, r = a * Math.PI / 180; return `<line x1="${x + 18 * Math.cos(r)}" y1="${y + 18 * Math.sin(r)}" x2="${x + (18 + L) * Math.cos(r)}" y2="${y + (18 + L) * Math.sin(r)}" stroke="#7fd1ff" stroke-width="2" stroke-linecap="round" opacity=".7"/>`; }).join('');
+    body += `${streaks}<circle cx="${x}" cy="${y}" r="9" fill="#ff7a59"/><text x="${x}" y="${y - 16}" text-anchor="middle" fill="#eef1fb" font-size="15">Radiant</text>`;
+  }
+  if (s.moon.alt > 0) { const [x, y] = pos(s.moon.alt, s.moon.az); body += `<circle cx="${x}" cy="${y}" r="10" fill="#f4f1e0"/><text x="${x}" y="${y + 28}" text-anchor="middle" fill="#eef1fb" font-size="15">Moon</text>`; }
+  const z = `<text x="${c}" y="${c + 5}" text-anchor="middle" fill="#4a527c" font-size="13">overhead</text>`;
+  svg.setAttribute('viewBox', `-20 -20 ${W + 40} ${W + 40}`);
+  svg.innerHTML = rings + z + lbl + body;
+}
+
+function beep() {
+  if (!audio) return;
+  const t0 = audio.currentTime;
+  for (let i = 0; i < 6; i++) {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = i % 2 ? 660 : 880; o.connect(g); g.connect(audio.destination);
+    g.gain.setValueAtTime(0.0001, t0 + i * 0.35); g.gain.exponentialRampToValueAtTime(0.6, t0 + i * 0.35 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.35 + 0.3);
+    o.start(t0 + i * 0.35); o.stop(t0 + i * 0.35 + 0.32);
+  }
+}
+let ringTimer = null;
+function ring(e) {
+  $('ringTxt').textContent = `${fmt(e.t)} · ${e.title}`;
+  $('ring').style.display = 'flex';
+  beep(); clearInterval(ringTimer); ringTimer = setInterval(beep, 2500);
+  try { navigator.vibrate && navigator.vibrate([400, 200, 400]); } catch {}
+  try { if (window.Notification && Notification.permission === 'granted') new Notification('Geminids: ' + e.title, { body: e.sub }); } catch {}
+}
+$('stop').onclick = () => { clearInterval(ringTimer); $('ring').style.display = 'none'; };
+
+$('arm').onclick = async () => {
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); await audio.resume(); beep(); } catch {}
+  try { if (window.Notification && Notification.permission === 'default') await Notification.requestPermission(); } catch {}
+  try { wakeLock = await navigator.wakeLock.request('screen'); } catch { wakeLock = null; }
+  armed = true;
+  for (const e of plan.ev) if (e.t < Date.now()) fired.add(nightIdx + e.id);
+  $('arm').textContent = 'Alarms armed';
+  $('armState').textContent = (wakeLock ? 'Screen will stay awake. ' : 'Couldn’t lock the screen awake: set Auto-Lock to Never in Settings → Display. ')
+    + 'Keep Safari in front with the volume up. You heard a test beep.';
+};
+document.addEventListener('visibilitychange', async () => { if (armed && document.visibilityState === 'visible') { try { wakeLock = await navigator.wakeLock.request('screen'); } catch {} } });
+
+function icsText() {
+  const z = (t) => new Date(t).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const ev = plan.ev.map((e) => ['BEGIN:VEVENT', `UID:geminids-${nightIdx}-${e.id}-${place.id}@meteor-tracker`, `DTSTAMP:${z(Date.now())}`,
+    `DTSTART:${z(e.t)}`, `DTEND:${z(e.t + 30 * 60000)}`, `SUMMARY:Geminids: ${e.title}`, `DESCRIPTION:${e.sub.replace(/,/g, '\\,')}`, `LOCATION:${place.name.replace(/,/g, '\\,')}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Geminids', 'TRIGGER:-PT15M', 'END:VALARM',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Geminids', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT'].join('\r\n'));
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//meteor-tracker//Geminids 2026//EN', 'CALSCALE:GREGORIAN', ...ev, 'END:VCALENDAR'].join('\r\n');
+}
+$('icsLive').onclick = () => {
+  const blob = new Blob([icsText()], { type: 'text/calendar' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'geminids-plan.ics'; document.body.append(a); a.click(); a.remove();
+};
+$('copyTimes').onclick = async () => {
+  const txt = plan.ev.map((e) => `${fmt(e.t)} ${e.title}`).join('\n');
+  try { await navigator.clipboard.writeText(txt); $('copyTimes').textContent = 'Copied'; } catch { $('copyTimes').textContent = 'Copy blocked: write them down'; }
+};
+
+async function loadWeather() {
+  const el = $('wx');
+  const link = `https://www.windy.com/${place.lat.toFixed(2)}/${place.lon.toFixed(2)}?clouds,${place.lat.toFixed(2)},${place.lon.toFixed(2)},10`;
+  el.innerHTML = `Check the <a href="${link}">cloud forecast for this site</a> before leaving.`;
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}&hourly=cloud_cover&timezone=Asia%2FKolkata&forecast_days=3`);
+    const j = await r.json();
+    const from = new Date(NIGHTS[nightIdx] + 4 * 36e5), to = new Date(NIGHTS[nightIdx] + 11 * 36e5);
+    wxHours = j.hourly.time.map((t, i) => [Date.parse(t + ':00+05:30'), j.hourly.cloud_cover[i]]);
+    const vals = j.hourly.time.map((t, i) => [new Date(t + ':00+05:30'), j.hourly.cloud_cover[i]]).filter(([t]) => t >= from && t <= to).map(([, v]) => v);
+    if (!vals.length) return;
+    const avg = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+    el.innerHTML = `Forecast cloud cover here, 22:00–05:00: <b>${avg}%</b> on average (best hour ${Math.min(...vals)}%). ${avg > 60 ? 'Mostly cloudy: consider the other night or another site.' : avg > 30 ? 'Patchy: watch the gaps.' : 'Looks clear.'} <a href="${link}">Map</a>`;
+  } catch {}
+}
+
+$('site').onchange = () => { const s = SITES.find((x) => x.id === $('site').value); if (s) { place = s; $('lm').value = s.lm; store.set('site', s.id); store.set('lm', s.lm); } render(); tick(); };
+$('lm').onchange = () => { store.set('lm', $('lm').value); render(); tick(); };
+$('travel').onchange = () => { store.set('travel', $('travel').value); render(); tick(); };
+$('n0').onclick = () => { nightIdx = 0; render(); tick(); };
+$('n1').onclick = () => { nightIdx = 1; render(); tick(); };
+$('gps').onclick = () => {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition((p) => {
+    place = { id: 'gps', name: 'My location', lat: p.coords.latitude, lon: p.coords.longitude, note: 'Using your phone’s position. Pick how dark the sky is above.' };
+    $('site').value = 'gps'; render(); tick();
+  }, () => { $('siteNote').textContent = 'Location not available here. Pick the nearest site instead.'; });
+};
+
+render(); tick(); setInterval(tick, 1000); setInterval(render, 60000);
+}
+</script>
+</body>
+</html>
