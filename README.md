@@ -20,6 +20,7 @@ A phone-first web app for the **Geminid meteor shower, 13–15 December 2026** (
 | **Meteors per hour** | NASA's published rate for your sky, scaled by how high the radiant is. No number is shown where NASA gives none. |
 | **Night plan** | Times for leaving, starting to watch, the radiant at its highest, the best hour and dawn. There's a plan for each night (Sun 13 → Mon 14, Mon 14 → Tue 15). |
 | **Your location** | It asks for location permission when you open it and follows you as you travel. |
+| **Title follows the place** | The heading and browser tab read “Geminids over Kovalam”, “Geminids over Chennai” and so on. For GPS positions, the place name comes from OpenStreetMap Nominatim. |
 | **Preset sites** | Marina, Kovalam (ECR), south of Mahabalipuram, Pulicat, and Yelagiri hills. |
 | **Cloud forecast** | Average and best-hour cloud cover for 22:00–05:00 at your spot, from Open-Meteo. |
 | **Alarms** | Calendar alerts, Clock-app times you can copy, and a page that rings while it's open. |
@@ -69,6 +70,7 @@ Nothing in the app is invented. Each input comes from a named source:
 | Peak night (13–14 Dec), active dates (4–17 Dec), about 50/h under clear dark skies (closer to 60 when truly dark), best time around 3 a.m. | [NASA Watch the Skies, 8 Dec 2026](https://www.nasa.gov/blogs/watch-the-skies/2026/12/08/dark-skies-dazzling-streaks-your-guide-to-the-2026-geminids/) |
 | 150/h under perfect conditions, 35 km/s, parent asteroid 3200 Phaethon | [NASA Science: Geminids](https://science.nasa.gov/solar-system/meteors-meteorites/geminids/) |
 | Radiant RA 112.3°, Dec +32.5° at solar longitude 262.00°, drift +1.02° / −0.07° per degree | [IMO working list](https://www.imo.net/files/data/vmdb/vmdbrad.txt). NASA names only "the constellation Gemini". |
+| Place name in the title | [OpenStreetMap Nominatim](https://nominatim.openstreetmap.org/) reverse geocoding, only for GPS positions. Not NASA. Asked again only after a move of 2 km or more. |
 | Cloud forecast | [Open-Meteo](https://open-meteo.com/). Not NASA, which does not forecast weather. It only triggers warnings and never changes the rate. |
 
 The only calculations in the app are geometry: sidereal time (IAU 1982), conversion to altitude and azimuth for your location, and the standard sin(radiant altitude) scaling of NASA's rate. Where NASA gives no number (suburban or city skies, the night after the peak), the app shows none.

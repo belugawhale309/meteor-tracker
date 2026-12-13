@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Geminids over Chennai</title>
-<meta name="claude:search" content="A live meteor shower tracker for the December 2026 Geminids seen from Chennai. It shows where the radiant sits in the sky right now, an hour-by-hour forecast of meteors you can expect, the key times to leave and to look, and alarms that ring on the phone. It can follow the viewer's own position live, and links the source of every number at the top: NASA JPL Horizons positions, NASA's published shower rates and the IMO radiant. Dark night-sky look with a round sky chart, like a stargazing planner app.">
+<meta name="claude:search" content="A live meteor shower tracker for the December 2026 Geminids seen from Chennai. It shows where the radiant sits in the sky right now, an hour-by-hour forecast of meteors you can expect, the key times to leave and to look, and alarms that ring on the phone. Its title changes to the place being watched from. It can follow the viewer's own position live, and links the source of every number at the top: NASA JPL Horizons positions, NASA's published shower rates and the IMO radiant. Dark night-sky look with a round sky chart, like a stargazing planner app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Noto+Sans+Tamil:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -63,7 +63,7 @@ ul.tips{padding-left:20px;margin:0}
 <main>
   <div class="hero">
     <div>
-      <h1>Geminids over Chennai</h1>
+      <h1 id="title">Geminids over Chennai</h1>
       <div class="ta">ஜெமினிட் விண்கல் மழை · 13–15 December 2026</div>
       <ul class="src" aria-label="Data sources">
         <li><a href="https://ssd.jpl.nasa.gov/horizons/"><b>NASA JPL Horizons</b>Sun, Moon</a></li>
@@ -168,11 +168,11 @@ window.addEventListener('error', function () {
 {
 if (!window.Astro || !Astro.NASA || !window.EPHEM) throw new Error('stale or missing astro.js / ephemeris.js');
 const SITES = [
-  { id: 'city', name: 'Chennai city (Marina)', lat: 13.0500, lon: 80.2824 },
-  { id: 'kovalam', name: 'Kovalam beach, ECR', lat: 12.7900, lon: 80.2530 },
-  { id: 'mahabs', name: 'South of Mahabalipuram, ECR', lat: 12.5600, lon: 80.1780 },
-  { id: 'pulicat', name: 'Pulicat lake shore', lat: 13.4180, lon: 80.3170 },
-  { id: 'yelagiri', name: 'Yelagiri hills', lat: 12.5800, lon: 78.6400 },
+  { id: 'city', short: 'Chennai', name: 'Chennai city (Marina)', lat: 13.0500, lon: 80.2824 },
+  { id: 'kovalam', short: 'Kovalam', name: 'Kovalam beach, ECR', lat: 12.7900, lon: 80.2530 },
+  { id: 'mahabs', short: 'Mahabalipuram', name: 'South of Mahabalipuram, ECR', lat: 12.5600, lon: 80.1780 },
+  { id: 'pulicat', short: 'Pulicat', name: 'Pulicat lake shore', lat: 13.4180, lon: 80.3170 },
+  { id: 'yelagiri', short: 'Yelagiri', name: 'Yelagiri hills', lat: 12.5800, lon: 78.6400 },
 ];
 const NIGHTS = [Date.UTC(2026, 11, 13, 12, 30), Date.UTC(2026, 11, 14, 12, 30)]; // 18:00 IST
 const $ = (id) => document.getElementById(id);
@@ -214,7 +214,15 @@ function events() {
   return { n, ev };
 }
 
+// The app's name follows the place: "Geminids over <place>".
+function setTitle() {
+  const t = `Geminids over ${place.short || 'your location'}`;
+  $('title').textContent = t;
+  document.title = t;
+}
+
 function render() {
+  setTitle();
   plan = events();
   $('n0').setAttribute('aria-pressed', nightIdx === 0); $('n1').setAttribute('aria-pressed', nightIdx === 1);
   $('siteNote').textContent = place.note || `${place.lat.toFixed(3)}°N, ${place.lon.toFixed(3)}°E · ${Math.round(km(CITY, place))} km in a straight line from central Chennai.`;
@@ -350,10 +358,28 @@ function useFix(p) {
   lastFix = here;
   const dCity = km(CITY, here);
   const near = SITES.filter((s) => s.id !== 'city').map((s) => ({ s, d: km(s, here) })).sort((a, b) => a.d - b.d)[0];
-  place = { id: 'gps', name: `My location (${here.lat.toFixed(3)}°N, ${here.lon.toFixed(3)}°E)`, lat: here.lat, lon: here.lon,
+  const prevShort = place.id === 'gps' ? place.short : null;
+  place = { id: 'gps', short: prevShort || (near.d < 10 ? near.s.short : null), name: `My location (${here.lat.toFixed(3)}°N, ${here.lon.toFixed(3)}°E)`, lat: here.lat, lon: here.lon,
     note: `Live GPS, ±${Math.round(p.coords.accuracy)} m · ${Math.round(dCity)} km from central Chennai · nearest suggested site: ${near.s.name.replace(/ \(.*\)/, '')}, ${Math.round(near.d)} km away. Choose the sky conditions you actually see.` };
   $('site').value = 'gps';
   render(); tick();
+  placeName(here);
+}
+
+/* Place name for the title from OpenStreetMap Nominatim (reverse geocoding). NASA has no such service.
+ * Asked again only after a move of 2 km or more; your phone sends its coordinates straight to OpenStreetMap. */
+let named = null;
+async function placeName(here) {
+  if (named && km(named.at, here) < 2) { place.short = named.name; return setTitle(); }
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=12&accept-language=en&lat=${here.lat.toFixed(4)}&lon=${here.lon.toFixed(4)}`);
+    if (!r.ok) throw 0;
+    const a = (await r.json()).address || {};
+    const name = a.city || a.town || a.village || a.suburb || a.municipality || a.county || a.state_district || a.state;
+    if (!name) return;
+    named = { at: here, name: String(name) };
+    if (place.id === 'gps') { place.short = named.name; setTitle(); }
+  } catch {}
 }
 function geoFail(e) {
   stopFollow();
@@ -427,6 +453,7 @@ const SRC = [
   ['Peak night, rates, best time, active dates', `NASA: peak ${N.peakNight}; active ${N.active}; about ${N.rateDark}/h under clear, dark skies (closer to ${N.rateDarkMax} under truly dark skies); ${N.ratePerfect}/h under perfect conditions; best around 3 a.m. local time.`, 'https://www.nasa.gov/blogs/watch-the-skies/2026/12/08/dark-skies-dazzling-streaks-your-guide-to-the-2026-geminids/'],
   ['Speed and parent body', `NASA: ${N.speedKms} km/s; from asteroid ${N.parent}.`, 'https://science.nasa.gov/solar-system/meteors-meteorites/geminids/'],
   ['Radiant coordinates', `NASA names only the constellation Gemini. Coordinates are from the International Meteor Organization working list: RA ${I.ra}°, Dec +${I.dec}° at solar longitude ${I.sollongMax}° (reached ${Astro.peakTime ? fmt(Astro.peakTime, { day: 'numeric', month: 'short' }) + ' IST' : '14 Dec'}, computed from the NASA Sun), moving ${I.dRa}° and ${I.dDec}° per degree.`, 'https://www.imo.net/files/data/vmdb/vmdbrad.txt'],
+  ['Place name in the title', 'OpenStreetMap Nominatim, from your GPS position. Not NASA. Preset sites use their own names.', 'https://nominatim.openstreetmap.org/'],
   ['Cloud forecast', 'Open-Meteo. Not NASA, which does not forecast weather. Used only for warnings and never changes the meteor rate.', 'https://open-meteo.com/'],
   ['Rate at a given time', 'NASA’s figure × sin(radiant height), the standard correction for a radiant below the zenith. No other adjustment. NASA gives no number for suburban or city skies or for the night after the peak, so none is shown.', ''],
 ];
