@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07051a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Geminids over Chennai</title>
+<meta name="claude:search" content="A live meteor shower tracker for the December 2026 Geminids seen from Chennai. It shows where the radiant sits in the sky right now, an hour-by-hour forecast of meteors you can expect, the key times to leave and to look, and alarms that ring on the phone. Its title changes to the place being watched from. A floating eye button turns on a red night-vision mode that keeps your eyes dark-adapted. It has a cosmic night-sky look drawn from real star positions, a short illustrated guide to the shower with credited NASA photos, lists which constellations to look at and offers an augmented-reality camera view that draws Gemini, the radiant and nearby constellations over the live sky. It can follow the viewer's own position live, and links the source of every number at the top: NASA JPL Horizons positions, NASA's published shower rates and the IMO radiant. Cinematic layout: a full-width NASA meteor photo over nebula light in lilac, pink and cyan, numbered chapters with a sticky chapter menu, and a round sky chart, like a stargazing planner app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;800&family=Syne:wght@700;800&family=Noto+Sans+Tamil:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Cinematic Interstellar · nebula palette. Layers: real stars (#skybg) → nebula light (.nebula) → NASA photo (hero) → content. */
+:root{color-scheme:dark;--bg:#07051a;--ink:#f6f2ff;--dim:#c6bfe6;--line:rgba(201,182,255,.22);
+  --lilac:#c9b6ff;--pink:#ff8fb1;--cyan:#7fe3ff;--acc:var(--lilac);--hot:var(--pink);--ok:#8ff0c4;
+  --glass:rgba(22,16,52,.72);--glass-solid:#160f33;--radius:22px;--display:Syne,Outfit,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg);scroll-padding-top:64px}
+body{margin:0;color:var(--ink);font:16px/1.6 Outfit,system-ui,sans-serif;overflow-x:clip;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--bg)}
+a{color:var(--cyan)}
+.skip{position:absolute;left:-999px;top:8px;z-index:20;background:var(--lilac);color:#14082e;padding:10px 14px;border-radius:999px}
+.skip:focus{left:12px}
+/* Depth layers */
+#skybg{position:fixed;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none;opacity:.9}
+.nebula{position:fixed;inset:-10%;z-index:-1;pointer-events:none;overflow:hidden}
+.nebula i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.42;animation:drift 70s ease-in-out infinite alternate}
+.nebula i:nth-child(1){width:70vmax;height:55vmax;left:40%;top:-15%;background:radial-gradient(closest-side,rgba(255,105,180,.75),transparent)}
+.nebula i:nth-child(2){width:65vmax;height:50vmax;left:-25%;top:25%;background:radial-gradient(closest-side,rgba(130,95,255,.8),transparent);animation-duration:90s}
+.nebula i:nth-child(3){width:70vmax;height:50vmax;left:20%;top:70%;background:radial-gradient(closest-side,rgba(60,200,235,.55),transparent);animation-duration:110s}
+@keyframes drift{to{transform:translate3d(-6vw,4vh,0) scale(1.08)}}
+/* Chapter rail */
+.rail{position:sticky;top:0;z-index:6;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:calc(env(safe-area-inset-top) + 6px) 10px 6px;background:rgba(7,5,26,.86);border-bottom:1px solid var(--line)}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.rail{background:rgba(7,5,26,.6);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}}
+.rail::-webkit-scrollbar{display:none}
+.rail a{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:999px;color:var(--dim);text-decoration:none;font:600 13px/1 Outfit,sans-serif;letter-spacing:.04em;white-space:nowrap}
+.rail a span{font:800 11px/1 var(--display);color:var(--lilac);opacity:.8}
+.rail a[aria-current=true]{background:linear-gradient(135deg,rgba(201,182,255,.24),rgba(255,143,177,.22));color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+main{max-width:1180px;margin:0 auto;padding:0 16px 40px;position:relative}
+/* Typography */
+h1,h2{font-family:var(--display);font-weight:800;letter-spacing:-.02em;text-wrap:balance;hyphens:manual}
+h1{font-size:clamp(30px,7.4vw,60px);line-height:1;text-transform:uppercase;margin:6px 0 8px;text-shadow:0 4px 30px rgba(7,5,26,.8)}
+h2{font-size:clamp(24px,6vw,40px);line-height:1.02;text-transform:uppercase;margin:0 0 14px}
+.eyebrow{margin:0 0 6px;font:700 12px/1 Outfit,sans-serif;letter-spacing:.18em;text-transform:uppercase;background:linear-gradient(90deg,var(--lilac),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+.ta{font-family:"Noto Sans Tamil",sans-serif;color:var(--dim);font-size:16px}
+.note{color:var(--dim);font-size:14px}
+/* Hero: photo band up front, live data on the first screen */
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin:0 -16px;padding:0 16px 8px;position:relative}
+.hero-photo{position:relative;margin:0 -16px;height:min(30vh,320px);overflow:hidden;border:0;border-radius:0;background:#000}
+.hero-photo img{width:100%;height:100%;object-fit:cover;object-position:84% 52%;display:block}
+.hero-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,5,26,0) 35%,rgba(7,5,26,.55) 70%,var(--bg) 100%)}
+.hero-photo figcaption{position:absolute;right:10px;top:10px;z-index:1;padding:0}
+.hero-photo figcaption a{display:inline-block;font-size:12px;color:#fff;background:rgba(0,0,0,.5);padding:5px 10px;border-radius:999px;text-decoration:none}
+.hero-copy{margin-top:-72px;position:relative;z-index:1}
+.src{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px;padding:0;list-style:none}
+.src a{display:inline-flex;align-items:center;min-height:32px;padding:3px 11px;border-radius:999px;background:rgba(22,16,52,.7);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:13px;line-height:1.2}
+.src a b{color:var(--lilac);font-weight:600;margin-right:6px}
+.srcnote{font-size:13px;color:var(--dim);margin:0 0 6px}
+.now{font-size:14px;color:var(--dim);margin:10px 0 4px}
+#verdict{font:600 clamp(19px,4.8vw,24px)/1.3 Outfit,sans-serif;margin:6px 0 14px;padding-left:14px;border-left:3px solid;border-image:linear-gradient(var(--lilac),var(--pink)) 1}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
+.big div{position:relative;background:var(--glass-solid);border:1px solid var(--line);border-radius:18px;padding:14px;overflow:hidden}
+.big div::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--lilac),var(--pink),var(--cyan))}
+.big b{display:block;font:800 clamp(28px,8.5vw,42px)/1.05 Outfit,sans-serif;color:#fff;letter-spacing:-.02em}
+.big span{font-size:13px;color:var(--dim);line-height:1.35;display:block;margin-top:6px}
+.chart-wrap{text-align:center}
+#chart{width:100%;max-width:440px;aspect-ratio:1;display:block;margin:0 auto;filter:drop-shadow(0 0 30px rgba(201,182,255,.18))}
+.chart-cap{max-width:440px;margin:4px auto 0}
+@media(min-width:900px){
+  .hero{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:end;margin:0;padding:0}
+  .hero-photo{grid-column:1/-1;margin:0 calc(50% - 50vw);height:min(52vh,520px)}
+  .hero-copy{margin-top:-180px}
+  .chart-wrap{margin-top:-120px}
+}
+@media(max-width:600px){.src{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}.src::-webkit-scrollbar{display:none}.src li{flex:none}.src a{white-space:nowrap}}
+/* Chapters */
+.chapter{position:relative;margin:34px 0 0;padding:30px 0 0;border-top:1px solid var(--line)}
+.chapter.cont{margin-top:18px;padding-top:0;border-top:0}
+.chapter > .row,.chapter > .look,.chapter > .steps,.chapter > .bars,.chapter > .facts,.chapter > .gallery,.chapter > ul.tips{position:relative}
+.look,.steps,.bars,ul.tips,#sources{background:var(--glass-solid);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .big div,.look,.steps,.bars,ul.tips,#sources,.facts div,figure:not(.hero-photo){background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%)}
+}
+@media (prefers-contrast:more){.big div,.look,.steps,.bars,ul.tips,#sources,.facts div,figure{background:#0e0a24!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-color:var(--lilac)!important}.nebula{display:none}}
+.look{list-style:none;margin:0;display:grid;gap:8px}
+.look li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px;border-radius:14px;background:rgba(7,5,26,.45);border:1px solid rgba(201,182,255,.12)}
+.look li.rad{border:1px solid transparent;background:linear-gradient(rgba(22,14,48,.95),rgba(22,14,48,.95)) padding-box,linear-gradient(135deg,var(--lilac),var(--pink)) border-box}
+.look b{font-size:17px}.look .pos{font-weight:700;color:var(--cyan);text-align:end;white-space:nowrap}
+.look small{grid-column:1/-1;color:var(--dim)}
+.look li.down{opacity:.5}
+.steps{list-style:none;margin:0;display:grid;gap:12px}
+.steps li{display:grid;grid-template-columns:74px minmax(0,1fr);gap:12px;align-items:baseline;padding-left:12px;border-left:2px solid rgba(201,182,255,.25)}
+.steps time{font:800 22px/1 Outfit,sans-serif;color:var(--lilac)}
+.steps li.past{opacity:.45}
+.steps small{color:var(--dim);display:block}
+.bars{display:grid;gap:5px}
+.bar{display:grid;grid-template-columns:56px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;border-radius:999px;background:linear-gradient(90deg,var(--lilac),var(--pink))}
+.bar.dim i{background:rgba(201,182,255,.25)}.bar.now-row{color:var(--pink);font-weight:600}.bar.now-row i{background:linear-gradient(90deg,var(--pink),#ffd1e3);box-shadow:0 0 12px rgba(255,143,177,.6)}
+ul.tips{padding:14px 14px 14px 32px;margin:0}
+ul.tips li{margin:6px 0}
+#sources{list-style:none;padding:14px 14px 14px 14px;margin:0}
+#sources li{margin:8px 0}
+/* Story */
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:14px 0 18px}
+.facts div{background:var(--glass-solid);border:1px solid var(--line);border-radius:16px;padding:12px}
+.facts b{display:block;font:800 21px/1.15 Outfit,sans-serif;color:#fff}
+.facts span{font-size:13px;color:var(--dim)}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+figure{margin:0;background:var(--glass-solid);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+figure img{display:block;width:100%;height:auto;background:#000}
+figcaption{padding:12px 14px;font-size:14px;line-height:1.45}
+figcaption .cap{color:var(--ink)}
+figcaption .credit{display:block;margin-top:8px;color:var(--dim);font-size:13px}
+figcaption .warn{display:block;margin-top:6px;color:#ffd1e3;font-size:13px}
+/* Controls */
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+select,input,button{font:inherit;font-size:16px;min-height:44px;border-radius:999px;border:1px solid var(--line);background:rgba(22,16,52,.85);color:var(--ink);padding:0 16px}
+button{background:linear-gradient(135deg,var(--lilac),var(--pink));color:#1c0b33;border:0;font-weight:700;cursor:pointer;box-shadow:0 8px 26px rgba(201,182,255,.28)}
+button.alt{background:rgba(22,16,52,.85);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+#arBtn{min-height:52px;font-size:17px;padding:0 22px}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button[aria-pressed=true]{background:linear-gradient(135deg,var(--lilac),var(--pink));color:#1c0b33}
+.tabs button[aria-pressed=false]{background:rgba(22,16,52,.85);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.status{font-size:15px;margin-top:8px}
+/* Alarm + AR overlays */
+#ring{position:fixed;inset:0;background:radial-gradient(circle at 50% 40%,#ff8fb1,#7a3cff);color:#14082e;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:9;font:800 28px/1.2 var(--display)}
+#ring button{margin-top:24px;background:#14082e;color:#fff;font-size:20px;padding:0 28px}
+#ar{position:fixed;inset:0;z-index:8;background:#000;display:none}
+#ar.on{display:block}
+#ar video,#ar canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#arTop{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;background:linear-gradient(#000c,#0000);display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+#arHud{font-size:15px;line-height:1.35;text-shadow:0 1px 3px #000}
+#arHud b{color:var(--pink)}
+#arBottom{position:absolute;left:0;right:0;bottom:0;padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(#0000,#000c);font-size:14px}
+#arTop button{flex:none}
+#arBottom label{display:flex;gap:10px;align-items:center}
+#arBottom input{flex:1;min-height:44px;padding:0}
+/* Red night-vision mode: a multiply layer keeps only the red channel of everything below it,
+   page, sky chart, AR camera and alarm screen alike. It never takes taps. */
+#nvLayer{position:fixed;inset:0;z-index:50;pointer-events:none;background:#ff0000;mix-blend-mode:multiply;display:none}
+html.nv #nvLayer{display:block}
+html.nv .nebula{display:none}
+#nvBtn{position:fixed;z-index:51;right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 84px);width:56px;height:56px;min-height:56px;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(22,16,52,.92);color:#ffb3b3;border:1px solid rgba(255,90,90,.55);box-shadow:0 6px 24px rgba(0,0,0,.5)}
+#nvBtn svg{width:26px;height:26px}
+#nvBtn[aria-pressed=true]{background:#3a0000;color:#ff5a5a;border-color:#ff3b3b}
+#nvBtn .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* Chapter reveal (only when JS runs; never hides content otherwise) */
+.js .chapter{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .chapter.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.js .chapter{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add("js");try{if(localStorage.getItem("nv")==="1")document.documentElement.classList.add("nv")}catch(e){}</script>
+<a class="skip" href="#tonight">Skip to tonight</a>
+<div id="nvLayer" aria-hidden="true"></div>
+<button id="nvBtn" type="button" aria-pressed="false" title="Red night-vision mode"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl">Red night-vision mode</span></button>
+<canvas id="skybg" aria-hidden="true"></canvas>
+<div class="nebula" aria-hidden="true"><i></i><i></i><i></i></div>
+<nav class="rail" aria-label="Chapters">
+  <a href="#tonight"><span>01</span>Tonight</a>
+  <a href="#look-ch"><span>02</span>Where to look</a>
+  <a href="#plan-ch"><span>03</span>Plan</a>
+  <a href="#alarms-ch"><span>04</span>Alarms</a>
+  <a href="#about"><span>05</span>The story</a>
+  <a href="#tips-ch"><span>06</span>Before you go</a>
+  <a href="#sources-ch"><span>07</span>Sources</a>
+</nav>
+<main>
+  <header class="hero" id="tonight">
+    <figure class="hero-photo">
+      <img src="img/nasa-meteor-dunford.jpg" width="1200" height="759" alt="A bright meteor streaks down a starry sky beside a silhouetted tree." fetchpriority="high">
+      <figcaption><a href="https://www.nasa.gov/blogs/watch-the-skies/2026/12/08/dark-skies-dazzling-streaks-your-guide-to-the-2026-geminids/">Photo: NASA/Bill Dunford</a></figcaption>
+    </figure>
+    <div class="hero-copy">
+      <p class="eyebrow">Chapter 01 · Tonight</p>
+      <h1 id="title">Geminids over Chennai</h1>
+      <div class="ta">ஜெமினிட் விண்கல் மழை · 13–15 December 2026</div>
+      <ul class="src" aria-label="Data sources">
+        <li><a href="https://ssd.jpl.nasa.gov/horizons/"><b>NASA JPL Horizons</b>Sun, Moon</a></li>
+        <li><a href="https://www.nasa.gov/blogs/watch-the-skies/2026/12/08/dark-skies-dazzling-streaks-your-guide-to-the-2026-geminids/"><b>NASA</b>2026 guide</a></li>
+        <li><a href="https://science.nasa.gov/solar-system/meteors-meteorites/geminids/"><b>NASA Science</b>Geminids</a></li>
+        <li><a href="https://heasarc.gsfc.nasa.gov/W3Browse/star-catalog/bsc5p.html"><b>NASA HEASARC</b>stars</a></li>
+        <li><a href="https://www.imo.net/files/data/vmdb/vmdbrad.txt"><b>IMO</b>radiant</a></li>
+        <li><a href="https://open-meteo.com/"><b>Open-Meteo</b>clouds, not NASA</a></li>
+      </ul>
+      <p class="srcnote">Data retrieved 13 Dec 2026 (UTC). What each source supplies: see the bottom of the page.</p>
+      <p class="now" id="clock">Loading sky…</p>
+      <p id="verdict"></p>
+      <div class="big">
+        <div><b id="rate">–</b><span id="rateLbl">meteors per hour right now</span></div>
+        <div><b id="radAlt">–</b><span>radiant height (in Gemini)</span></div>
+        <div><b id="nextEv">–</b><span id="nextLbl">next key moment</span></div>
+        <div><b id="moonTxt">–</b><span>Moon</span></div>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <svg id="chart" role="img" aria-label="Sky chart: horizon circle with the radiant and the Moon"></svg>
+      <p class="note chart-cap">Your sky right now: real stars, Gemini’s figure, the radiant and the Moon. Overhead in the centre, horizon at the edge.</p>
+    </div>
+  </header>
+
+  <section id="look-ch" class="chapter">
+    <p class="eyebrow">Chapter 02</p>
+    <h2>Where to look right now</h2>
+    <p class="note">NASA: “the radiant sits in the constellation Gemini, the Twins.” Meteors trace back to it but can appear anywhere in the sky. Use these constellations as signposts. Star positions are from the Yale Bright Star Catalogue at NASA HEASARC.</p>
+    <ul class="look" id="look"></ul>
+    <p style="margin-top:14px"><button id="arBtn">Open AR sky view (camera)</button></p>
+    <p class="note">Point your phone at the sky to see Gemini, the radiant and the constellations drawn over the live camera view. It works in Safari on iPhone and Chrome on Android, with camera and motion access. The compass can be off by 10–20°: line up a bright star with the correction slider.</p>
+  </section>
+
+  <section id="plan-ch" class="chapter">
+    <p class="eyebrow">Chapter 03 · Plan your night</p>
+    <h2>Where you're watching from</h2>
+    <div class="row">
+      <select id="site" aria-label="Viewing site"></select>
+      <select id="sky" aria-label="Sky conditions">
+        <option value="perfect">Perfect, truly dark sky (NASA: 150/h)</option>
+        <option value="dark">Clear, dark sky (NASA: about 50/h)</option>
+        <option value="suburb">Suburban sky (NASA: fainter ones hidden)</option>
+        <option value="city">Bright city (NASA: only the brightest)</option>
+      </select>
+      <button class="alt" id="gps">Follow my location</button>
+    </div>
+    <p class="note" id="siteNote"></p>
+  </section>
+
+  <section class="chapter cont">
+    <div class="tabs" role="group" aria-label="Night">
+      <button id="n0" aria-pressed="true">Tonight · Sun 13 → Mon 14</button>
+      <button id="n1" aria-pressed="false">Mon 14 → Tue 15</button>
+    </div>
+    <h2>Plan for the night (IST)</h2>
+    <ol class="steps" id="steps"></ol>
+    <h2 style="margin-top:20px" id="barsTitle">Meteors per hour you can expect</h2>
+    <div class="bars" id="bars"></div>
+    <p class="note" id="barsNote"></p>
+  </section>
+
+  <section id="alarms-ch" class="chapter">
+    <p class="eyebrow">Chapter 04</p>
+    <h2>Alarms on your phone</h2>
+    <div class="row">
+      <label for="travel">Travel time to site</label>
+      <select id="travel"><option value="0">0 min</option><option value="30">30 min</option><option value="60" selected>60 min</option><option value="90">90 min</option><option value="120">2 h</option></select>
+    </div>
+    <p><b>1 · Calendar alerts (work when the phone is locked).</b> Open this page in Safari and tap:</p>
+    <div class="row">
+      <button class="alt" id="icsStatic">Add Chennai plan to Calendar</button>
+      <button class="alt" id="icsLive">Add my current plan (.ics)</button>
+    </div>
+    <p class="status" id="icsState"></p>
+    <p class="note">iPhone shows "Add All" (in the Claude app, pick Calendar from the share sheet) → the events ring with alerts 60 and 15 minutes before. Calendar alerts follow the silent switch.</p>
+    <p><b>2 · Loud alarm.</b> Clock-app alarms are the only ones that ring through silent mode. Set these:</p>
+    <p id="clockTimes" style="font-size:20px;font-weight:600"></p>
+    <button class="alt" id="copyTimes">Copy alarm times</button>
+    <p><b>3 · Keep this page open as an alarm.</b> Arming keeps the screen awake and rings here at each key moment.</p>
+    <button id="arm">Arm in-page alarms</button>
+    <p class="status" id="armState"></p>
+  </section>
+
+  <section id="about" class="chapter">
+    <p class="eyebrow">Chapter 05 · The story</p>
+    <h2>Meet the Geminids</h2>
+    <p>Most meteor showers come from comets. The Geminids are unusual: NASA traces them to <b>3200 Phaethon</b>, “an asteroid or a possible ‘rock comet’” that circles the Sun every 1.4 years. Each December Earth passes through the trail of grit Phaethon has left behind, and the particles burn up high in our atmosphere. Their paths all point back to the constellation Gemini, the Twins.</p>
+    <div class="facts">
+      <div><b>3200 Phaethon</b><span>Parent body, 5.10 km (3.17 mi) across · NASA Science</span></div>
+      <div><b>35 km/s</b><span>Meteor speed, 22 mi/s · NASA Science (from the American Meteor Society)</span></div>
+      <div><b>4–17 Dec</b><span>Active period in 2026; peak night 13–14 Dec · NASA</span></div>
+      <div><b>≈50 / hour</b><span>Clear, dark skies at the peak; 150 under perfect conditions · NASA</span></div>
+      <div><b>≈3 a.m.</b><span>Best time to watch, local time · NASA</span></div>
+    </div>
+    <div class="gallery">
+      <figure>
+        <img src="img/nasa-geminids-2014-composite.jpg" width="768" height="576" loading="lazy" alt="All-sky camera view with dozens of meteor streaks crossing the night sky.">
+        <figcaption>
+          <span class="cap">“Over 100 meteors are recorded in this composite image taken during the peak of the Geminids meteor shower in 2014.”</span>
+          <span class="credit">Credit: NASA/MSFC/Danielle Moser, NASA’s Meteoroid Environment Office · <a href="https://science.nasa.gov/solar-system/meteors-meteorites/geminids/">Source: NASA Science, Geminids</a></span>
+          <span class="warn">Note: the camera’s own date stamp in the image reads 20101214 (14 Dec 2010), not 2014. Caption quoted as NASA published it.</span>
+        </figcaption>
+      </figure>
+      <figure>
+        <img src="img/nasa-arecibo-phaethon-radar.jpg" width="800" height="600" loading="lazy" alt="Grid of grey radar images showing the rounded shape of asteroid 3200 Phaethon.">
+        <figcaption>
+          <span class="cap">“These radar images of near-Earth asteroid 3200 Phaethon were generated by astronomers at the National Science Foundation’s Arecibo Observatory on Dec. 17, 2017.”</span>
+          <span class="credit">Credit: Arecibo Observatory/NASA/NSF · <a href="https://science.nasa.gov/solar-system/meteors-meteorites/geminids/">Source: NASA Science, Geminids</a> · <a href="https://images.nasa.gov/details/PIA22185">NASA Image Library PIA22185</a></span>
+        </figcaption>
+      </figure>
+      <figure>
+        <img src="img/nasa-meteor-dunford.jpg" width="1200" height="759" loading="lazy" alt="A bright meteor streaks down the right of a starry sky, beside a silhouetted tree.">
+        <figcaption>
+          <span class="cap">The photo NASA uses to illustrate its 2026 Geminids viewing guide.</span>
+          <span class="credit">Credit: NASA/Bill Dunford · <a href="https://www.nasa.gov/blogs/watch-the-skies/2026/12/08/dark-skies-dazzling-streaks-your-guide-to-the-2026-geminids/">Source: NASA Watch the Skies, 8 Dec 2026</a></span>
+          <span class="warn">Note: NASA gives no caption, and the file’s camera data is dated 13 Aug 2016, the Perseid peak, so this shows a meteor, likely not a Geminid.</span>
+        </figcaption>
+      </figure>
+    </div>
+    <p class="note">NASA’s image library has no other Geminid photos (searches for “geminid” and “geminids” return nothing), and ESA’s image search was unavailable, so these are the genuine images NASA publishes with its Geminid pages. ISRO publishes none that we could find.</p>
+  </section>
+
+  <section id="tips-ch" class="chapter">
+    <p class="eyebrow">Chapter 06</p>
+    <h2>Before you go</h2>
+    <ul class="tips">
+      <li><b>Clouds decide everything.</b> Mid-December is still north-east monsoon season. <span id="wx">Check the cloud forecast for your site before leaving.</span></li>
+      <li><b>Get away from lights.</b> NASA: “find an area well away from the city lights or street lights.” From a bright city “only the brightest Geminids may be visible.”</li>
+      <li><b>Start early, stay late.</b> NASA: “Start before midnight”; rates “climb through the night and peak around 3 a.m.”</li>
+      <li><b>Look all over the sky.</b> Geminids fly out from Gemini but appear anywhere. Lie back and take in as much sky as you can.</li>
+      <li><b>Let your eyes adapt.</b> Keep phone screens dim and brief.</li>
+    </ul>
+  </section>
+
+  <section id="sources-ch" class="chapter">
+    <p class="eyebrow">Chapter 07</p>
+    <h2>Where every number comes from</h2>
+    <ul class="tips" id="sources"></ul>
+  </section>
+</main>
+<div id="ar" role="dialog" aria-label="AR sky view">
+  <video id="arVid" playsinline muted autoplay></video>
+  <canvas id="arCv"></canvas>
+  <div id="arTop"><div id="arHud">Starting…</div><button id="arClose">Close</button></div>
+  <div id="arBottom"><label for="arOff">Compass correction <span id="arOffV">0°</span><input id="arOff" type="range" min="-45" max="45" step="1" value="0"></label></div>
+</div>
+<div id="ring" role="alertdialog" aria-live="assertive"><div id="ringTxt"></div><button id="stop">Stop alarm</button></div>
+
+<script>
+// If a script fails to load or is stale, say so and offer a reload instead of leaving blank cards.
+window.addEventListener('error', function () {
+  var c = document.getElementById('clock'), v = document.getElementById('verdict');
+  if (c && c.textContent.indexOf('Loading') === 0) {
+    c.textContent = 'The sky data didn’t load.';
+    v.innerHTML = '<button id="reload">Tap to reload</button>';
+    document.getElementById('reload').onclick = function () { location.replace(location.pathname + '?r=' + Date.now()); };
+  }
+});
+</script>
+<script src="ephemeris.js?v=39124784"></script>
+<script src="stars.js?v=85bfbdd0"></script>
+<script src="astro.js?v=c779945d"></script>
+<script>
+{
+if (!window.Astro || !Astro.NASA || !window.EPHEM) throw new Error('stale or missing astro.js / ephemeris.js');
+const SITES = [
+  { id: 'city', short: 'Chennai', name: 'Chennai city (Marina)', lat: 13.0500, lon: 80.2824 },
+  { id: 'kovalam', short: 'Kovalam', name: 'Kovalam beach, ECR', lat: 12.7900, lon: 80.2530 },
+  { id: 'mahabs', short: 'Mahabalipuram', name: 'South of Mahabalipuram, ECR', lat: 12.5600, lon: 80.1780 },
+  { id: 'pulicat', short: 'Pulicat', name: 'Pulicat lake shore', lat: 13.4180, lon: 80.3170 },
+  { id: 'yelagiri', short: 'Yelagiri', name: 'Yelagiri hills', lat: 12.5800, lon: 78.6400 },
+];
+const NIGHTS = [Date.UTC(2026, 11, 13, 12, 30), Date.UTC(2026, 11, 14, 12, 30)]; // 18:00 IST
+const $ = (id) => document.getElementById(id);
+const fmt = (t, o) => new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour12: false, hour: '2-digit', minute: '2-digit', ...o }).format(t);
+const compass = (az) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(az / 45) % 8];
+const CITY = { lat: 13.0827, lon: 80.2707 };
+function km(a, b) {
+  const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+const SKY = { perfect: Astro.NASA.ratePerfect, dark: Astro.NASA.rateDark, suburb: null, city: null };
+const SKY_TXT = { suburb: 'NASA: suburban light hides the fainter streaks. NASA gives no number.', city: 'NASA: from a bright city only the brightest Geminids may be visible. NASA gives no number.' };
+const skyKey = () => $('sky').value;
+const nasaRate = () => (nightIdx === 0 ? SKY[skyKey()] : null); // NASA's figures are for the peak night only
+const store = { get(k, d) { try { return localStorage.getItem(k) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} } };
+
+let place = SITES.find((s) => s.id === store.get('site', 'mahabs')) || SITES[2];
+let nightIdx = Date.now() > NIGHTS[1] - 6 * 36e5 ? 1 : 0;
+let wxHours = [], plan = null, armed = false, fired = new Set(), wakeLock = null, audio = null;
+
+$('site').innerHTML = '<option value="gps">My location (auto)</option>' + SITES.map((s) => `<option value="${s.id}">${s.name}</option>`).join('');
+$('site').value = place.id;
+$('sky').value = store.get('sky', 'dark') in SKY ? store.get('sky', 'dark') : 'dark';
+$('travel').value = store.get('travel', '60');
+
+function events() {
+  const n = Astro.night(NIGHTS[nightIdx], place.lat, place.lon);
+  const travel = +$('travel').value * 60000;
+  const start = n.start.t;
+  const best = NIGHTS[nightIdx] + 9 * 36e5; // 03:00 IST
+  const ev = [];
+  if (travel) ev.push({ id: 'leave', t: start - travel, title: 'Leave for your site', sub: `${$('travel').value} min travel, arriving when it is dark and the Moon is down` });
+  ev.push({ id: 'start', t: start, title: 'Start watching', sub: `Sky fully dark and the Moon ${n.moonset ? 'has set' : 'is down'} (NASA JPL Horizons). Radiant ${n.start.radiant.alt.toFixed(0)}° up in the ${compass(n.start.radiant.az)}` });
+  ev.push({ id: 'transit', t: n.transit.t, title: 'Radiant highest', sub: `${n.transit.radiant.alt.toFixed(0)}° up in the ${compass(n.transit.radiant.az)}` });
+  ev.push({ id: 'best', t: best, title: 'Best viewing (NASA)', sub: 'NASA: “Best viewing: Around 3 a.m. local time.”' });
+  ev.push({ id: 'dawn', t: n.lastDark.t, title: 'Dawn twilight begins', sub: 'Sun reaches 18° below the horizon (NASA JPL Horizons)' });
+  ev.sort((a, b) => a.t - b.t);
+  return { n, ev };
+}
+
+// The app's name follows the place: "Geminids over <place>".
+function setTitle() {
+  const t = `Geminids over ${place.short || 'your location'}`;
+  $('title').textContent = t;
+  document.title = t;
+  fitTitle();
+}
+// The display face is wide: shrink the heading until its longest word fits, so names never break mid-word
+function fitTitle() {
+  const h = $('title'); h.style.fontSize = '';
+  let size = parseFloat(getComputedStyle(h).fontSize);
+  while (h.scrollWidth > h.clientWidth + 1 && size > 18) { size -= 1; h.style.fontSize = size + 'px'; }
+}
+addEventListener('resize', fitTitle);
+if (document.fonts) document.fonts.ready.then(fitTitle);
+
+function render() {
+  setTitle();
+  plan = events();
+  $('n0').setAttribute('aria-pressed', nightIdx === 0); $('n1').setAttribute('aria-pressed', nightIdx === 1);
+  $('siteNote').textContent = place.note || `${place.lat.toFixed(3)}°N, ${place.lon.toFixed(3)}°E · ${Math.round(km(CITY, place))} km in a straight line from central Chennai.`;
+  const now = Date.now();
+  $('steps').innerHTML = plan.ev.map((e) => `<li class="${e.t < now ? 'past' : ''}"><time>${fmt(e.t)}</time><div><b>${e.title}</b><small>${e.sub}</small></div></li>`).join('');
+  const nr = nasaRate();
+  const val = (p) => (nr == null ? Math.max(0, p.radiant.alt) : Astro.rate(p, nr));
+  const max = Math.max(...plan.n.hourly.map(val), 1);
+  $('barsTitle').textContent = nr == null ? 'Radiant height through the night (°)' : 'Meteors per hour you can expect';
+  $('barsNote').textContent = nr == null
+    ? (nightIdx === 1 ? 'NASA gives rates only for the peak night (13–14 Dec), so no rate is shown for this night. The higher the radiant, the more meteors.' : SKY_TXT[skyKey()] + ' The higher the radiant, the more meteors.')
+    : `NASA's ${nr}/hour × sin(radiant height), the standard correction for a radiant below the zenith. Shown only while the sky is fully dark. Assumes no cloud.`;
+  $('bars').innerHTML = plan.n.hourly.map((p) => {
+    const cur = now >= p.t && now < p.t + 18e5, v = val(p);
+    return `<div class="bar ${p.dark ? '' : 'dim'} ${cur ? 'now-row' : ''}"><span>${fmt(p.t)}</span><i style="width:${Math.max(1, v / max * 100)}%"></i><span>${Math.round(v)}${nr == null ? '°' : ''}</span></div>`;
+  }).join('');
+  $('clockTimes').textContent = plan.ev.filter((e) => e.id !== 'dawn').map((e) => fmt(e.t)).join(' · ');
+  loadWeather();
+}
+
+function tick() {
+  const now = Date.now();
+  const s = Astro.sky(now, place.lat, place.lon);
+  $('clock').textContent = `${fmt(now, { weekday: 'short', day: 'numeric', month: 'short', second: '2-digit' })} IST · ${place.name}`;
+  const wx = wxHours.find(([t]) => now >= t && now < t + 36e5);
+  const cc = wx ? wx[1] : null;
+  const nr = now < NIGHTS[1] ? SKY[skyKey()] : null;
+  const r = Astro.rate(s, nr);
+  $('rate').textContent = !s.ok ? '–' : r == null ? '–' : Math.round(r);
+  $('rateLbl').textContent = !s.ok ? 'outside the 13–15 Dec data window'
+    : r == null ? (now >= NIGHTS[1] ? 'NASA gives no rate after the peak night' : SKY_TXT[skyKey()])
+    : `meteors per hour now: NASA ${nr}/h × sin(radiant height), clear sky`;
+  $('radAlt').textContent = s.radiant.alt > 0 ? `${s.radiant.alt.toFixed(0)}° ${compass(s.radiant.az)}` : 'Below horizon';
+  $('moonTxt').textContent = s.moon.alt > 0 ? `${Math.round(s.moon.illum * 100)}% · ${s.moon.alt.toFixed(0)}° ${compass(s.moon.az)}` : `Set (${Math.round(s.moon.illum * 100)}% lit)`;
+  const next = plan.ev.find((e) => e.t > now);
+  if (next) { const m = Math.round((next.t - now) / 60000); $('nextEv').textContent = m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m} min`; $('nextLbl').textContent = `until “${next.title}” at ${fmt(next.t)}`; }
+  else { $('nextEv').textContent = 'Done'; $('nextLbl').textContent = 'this night is over'; }
+  $('verdict').textContent = !s.ok ? 'Outside the 13–15 December window this app has NASA data for.'
+    : !s.dark ? (s.sun.alt > 0 ? 'Daytime. Nothing to see yet.' : 'Twilight: the sky is not fully dark yet.')
+    : s.radiant.alt <= 0 ? 'The radiant hasn’t risen yet.'
+    : cc != null && cc >= 70 ? `Dark sky and the radiant is up, but the forecast is ${cc}% cloud here (Open-Meteo). Check the sky before you travel.`
+    : s.moon.alt > 0 ? `Dark and the radiant is ${s.radiant.alt.toFixed(0)}° up. The Moon is still up, ${Math.round(s.moon.illum * 100)}% lit.`
+    : `Dark, Moon down, radiant ${s.radiant.alt.toFixed(0)}° up. Good time to watch; NASA says best around 3 a.m.`;
+  draw(s);
+  look(now);
+  if (armed) for (const e of plan.ev) {
+    const key = nightIdx + e.id;
+    if (!fired.has(key) && now >= e.t && now - e.t < 10 * 60000) { fired.add(key); ring(e); }
+  }
+}
+
+const ROLE = {
+  Gemini: 'The radiant is here. Find the twin bright stars Castor and Pollux.',
+  Orion: 'Easy signpost: three stars in a row (the Belt). Red Betelgeuse is the shoulder nearest Gemini.',
+  Taurus: 'Orange Aldebaran and the Pleiades cluster.',
+  Auriga: 'Brilliant Capella. Its pentagon borders Gemini.',
+  'Canis Minor': 'Bright Procyon, south of Pollux.',
+  'Canis Major': 'Sirius, the brightest star in the night sky.',
+  Cancer: 'Faint. Lies between Gemini and Leo.',
+  Leo: 'Regulus and the “sickle”, east of Cancer.',
+  Perseus: 'Mirfak, north of Taurus.',
+};
+let lookAt = 0;
+function look(now) {
+  if (now - lookAt < 30000) return; lookAt = now;
+  const cs = Astro.constellations(now, place.lat, place.lon);
+  cs.sort((a, b) => (a.name === 'Gemini' ? -1 : b.name === 'Gemini' ? 1 : a.fromRadiant - b.fromRadiant));
+  $('look').innerHTML = cs.map((c) => {
+    const up = c.centre.alt > 0;
+    const pos = up ? `${c.centre.alt.toFixed(0)}° up, ${compass(c.centre.az)}` : 'below horizon';
+    const dist = c.name === 'Gemini' ? 'radiant' : `${c.fromRadiant.toFixed(0)}° from radiant`;
+    return `<li class="${c.name === 'Gemini' ? 'rad' : ''} ${up ? '' : 'down'}"><b>${c.name}</b><span class="pos">${pos}</span><small>${dist} · ${ROLE[c.name] || ''}</small></li>`;
+  }).join('');
+}
+
+let chartCache = { t: 0, key: '', svg: '' };
+function chartStars(t, pos) {
+  const key = place.lat.toFixed(2) + place.lon.toFixed(2);
+  if (t - chartCache.t < 30000 && key === chartCache.key) return chartCache.svg;
+  let svg = '';
+  if (window.STARS && STARS.field) for (const [ra, dec, v, bv] of STARS.field) {
+    if (v > 4.2) continue;
+    const p = Astro.precess(ra, dec, t), h = Astro.altAz(p.ra, p.dec, place.lat, place.lon, t);
+    if (h.alt <= 0) continue;
+    const [x, y] = pos(h.alt, h.az), [r, g, b] = starRGB(bv);
+    svg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(0.6, 2.6 - v * 0.45).toFixed(2)}" fill="rgb(${r},${g},${b})" opacity="${Math.min(1, Math.max(0.35, 1.1 - v * 0.15)).toFixed(2)}"/>`;
+  }
+  chartCache = { t, key, svg };
+  return svg;
+}
+
+function draw(s) {
+  const svg = $('chart'), W = 400, c = W / 2, R = 180;
+  const pos = (alt, az) => { const r = R * (90 - alt) / 90; return [c + r * Math.sin(az * Math.PI / 180), c - r * Math.cos(az * Math.PI / 180)]; };
+  const rings = [0, 30, 60].map((a) => `<circle cx="${c}" cy="${c}" r="${R * (90 - a) / 90}" fill="${a ? 'none' : '#0d1124'}" stroke="#252b4a"/>`).join('');
+  const lbl = [['N', 0], ['E', 90], ['S', 180], ['W', 270]].map(([t, az]) => { const [x, y] = pos(-9, az); return `<text x="${x}" y="${y + 6}" text-anchor="middle" fill="#9aa3c7" font-size="18" font-weight="600">${t}</text>`; }).join('');
+  let body = chartStars(s.t, pos);
+  for (const c of Astro.constellations(s.t, place.lat, place.lon)) {
+    for (const [a, b] of c.lines) if (a.alt > 0 && b.alt > 0) { const [x1, y1] = pos(a.alt, a.az), [x2, y2] = pos(b.alt, b.az); body += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#3a4a7a" stroke-width="1.2"/>`; }
+    for (const st of c.stars) if (st.alt > 0) { const [x, y] = pos(st.alt, st.az); body += `<circle cx="${x}" cy="${y}" r="${Math.max(1.2, 4 - st.vmag)}" fill="#dfe6ff"/>`; }
+    if (c.centre.alt > 5) { const [x, y] = pos(c.centre.alt, c.centre.az); body += `<text x="${x}" y="${y + 18}" text-anchor="middle" fill="${c.name === 'Gemini' ? '#ffb3cc' : '#8f9bd0'}" font-size="12">${c.name}</text>`; }
+  }
+  if (s.radiant.alt > 0) {
+    const [x, y] = pos(s.radiant.alt, s.radiant.az);
+    const streaks = [20, 75, 140, 200, 260, 320].map((a, i) => { const L = 40 + (i % 3) * 22, r = a * Math.PI / 180; return `<line x1="${x + 18 * Math.cos(r)}" y1="${y + 18 * Math.sin(r)}" x2="${x + (18 + L) * Math.cos(r)}" y2="${y + (18 + L) * Math.sin(r)}" stroke="#7fe3ff" stroke-width="2" stroke-linecap="round" opacity=".7"/>`; }).join('');
+    body += `${streaks}<circle cx="${x}" cy="${y}" r="9" fill="#ff8fb1"/><text x="${x}" y="${y - 16}" text-anchor="middle" fill="#eef1fb" font-size="15">Radiant</text>`;
+  }
+  if (s.moon.alt > 0) { const [x, y] = pos(s.moon.alt, s.moon.az); body += `<circle cx="${x}" cy="${y}" r="10" fill="#f4f1e0"/><text x="${x}" y="${y + 28}" text-anchor="middle" fill="#eef1fb" font-size="15">Moon</text>`; }
+  const z = `<text x="${c}" y="${c + 5}" text-anchor="middle" fill="#4a527c" font-size="13">overhead</text>`;
+  svg.setAttribute('viewBox', `-20 -20 ${W + 40} ${W + 40}`);
+  svg.innerHTML = rings + z + lbl + body;
+}
+
+function beep() {
+  if (!audio) return;
+  const t0 = audio.currentTime;
+  for (let i = 0; i < 6; i++) {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = i % 2 ? 660 : 880; o.connect(g); g.connect(audio.destination);
+    g.gain.setValueAtTime(0.0001, t0 + i * 0.35); g.gain.exponentialRampToValueAtTime(0.6, t0 + i * 0.35 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.35 + 0.3);
+    o.start(t0 + i * 0.35); o.stop(t0 + i * 0.35 + 0.32);
+  }
+}
+let ringTimer = null;
+function ring(e) {
+  $('ringTxt').textContent = `${fmt(e.t)} · ${e.title}`;
+  $('ring').style.display = 'flex';
+  beep(); clearInterval(ringTimer); ringTimer = setInterval(beep, 2500);
+  try { navigator.vibrate && navigator.vibrate([400, 200, 400]); } catch {}
+  try { if (window.Notification && Notification.permission === 'granted') new Notification('Geminids: ' + e.title, { body: e.sub }); } catch {}
+}
+$('stop').onclick = () => { clearInterval(ringTimer); $('ring').style.display = 'none'; };
+
+$('arm').onclick = async () => {
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); await audio.resume(); beep(); } catch {}
+  try { if (window.Notification && Notification.permission === 'default') await Notification.requestPermission(); } catch {}
+  try { wakeLock = await navigator.wakeLock.request('screen'); } catch { wakeLock = null; }
+  armed = true;
+  for (const e of plan.ev) if (e.t < Date.now()) fired.add(nightIdx + e.id);
+  $('arm').textContent = 'Alarms armed';
+  $('armState').textContent = (wakeLock ? 'Screen will stay awake. ' : 'Couldn’t lock the screen awake: set Auto-Lock to Never in Settings → Display. ')
+    + 'Keep Safari in front with the volume up. You heard a test beep.';
+};
+document.addEventListener('visibilitychange', async () => { if (armed && document.visibilityState === 'visible') { try { wakeLock = await navigator.wakeLock.request('screen'); } catch {} } });
+
+function icsText() {
+  const z = (t) => new Date(t).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const ev = plan.ev.map((e) => ['BEGIN:VEVENT', `UID:geminids-${nightIdx}-${e.id}-${place.id}@meteor-tracker`, `DTSTAMP:${z(Date.now())}`,
+    `DTSTART:${z(e.t)}`, `DTEND:${z(e.t + 30 * 60000)}`, `SUMMARY:Geminids: ${e.title}`, `DESCRIPTION:${e.sub.replace(/,/g, '\\,')}`, `LOCATION:${place.name.replace(/,/g, '\\,')}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Geminids', 'TRIGGER:-PT15M', 'END:VALARM',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Geminids', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT'].join('\r\n'));
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//meteor-tracker//Geminids 2026//EN', 'CALSCALE:GREGORIAN', ...ev, 'END:VCALENDAR'].join('\r\n');
+}
+let dl = null;
+if (window.claude && window.claude.use) window.claude.use('downloads').then((d) => { dl = d; }).catch(() => {});
+async function saveIcs(name, text) {
+  if (dl) {
+    try { await dl.save({ filename: name, data: text }); $('icsState').textContent = 'Saved. Open it and tap Add All.'; return; }
+    catch (e) { if (e && e.code === 'declined') { $('icsState').textContent = 'Not saved.'; return; } }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/calendar' })); a.download = name;
+  document.body.append(a); a.click(); a.remove();
+}
+$('icsLive').onclick = () => saveIcs('geminids-plan.ics', icsText());
+$('icsStatic').onclick = async () => {
+  try { const r = await fetch('geminids-chennai.ics'); if (!r.ok) throw 0; await saveIcs('geminids-chennai.ics', await r.text()); }
+  catch { saveIcs('geminids-plan.ics', icsText()); }
+};
+$('copyTimes').onclick = async () => {
+  const txt = plan.ev.map((e) => `${fmt(e.t)} ${e.title}`).join('\n');
+  try { await navigator.clipboard.writeText(txt); $('copyTimes').textContent = 'Copied'; } catch { $('copyTimes').textContent = 'Copy blocked: write them down'; }
+};
+
+let follow = store.get('follow', '1') === '1', watchId = null, lastFix = null;
+function useFix(p) {
+  const here = { lat: p.coords.latitude, lon: p.coords.longitude };
+  if (lastFix && km(lastFix, here) < 0.5 && place.id === 'gps') return; // ignore GPS jitter
+  lastFix = here;
+  const dCity = km(CITY, here);
+  const near = SITES.filter((s) => s.id !== 'city').map((s) => ({ s, d: km(s, here) })).sort((a, b) => a.d - b.d)[0];
+  const prevShort = place.id === 'gps' ? place.short : null;
+  place = { id: 'gps', short: prevShort || (near.d < 10 ? near.s.short : null), name: `My location (${here.lat.toFixed(3)}°N, ${here.lon.toFixed(3)}°E)`, lat: here.lat, lon: here.lon,
+    note: `Live GPS, ±${Math.round(p.coords.accuracy)} m · ${Math.round(dCity)} km from central Chennai · nearest suggested site: ${near.s.name.replace(/ \(.*\)/, '')}, ${Math.round(near.d)} km away. Choose the sky conditions you actually see.` };
+  $('site').value = 'gps';
+  render(); tick();
+  placeName(here);
+}
+
+/* Place name for the title from OpenStreetMap Nominatim (reverse geocoding). NASA has no such service.
+ * Asked again only after a move of 2 km or more; your phone sends its coordinates straight to OpenStreetMap. */
+let named = null;
+async function placeName(here) {
+  if (named && km(named.at, here) < 2) { place.short = named.name; return setTitle(); }
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=12&accept-language=en&lat=${here.lat.toFixed(4)}&lon=${here.lon.toFixed(4)}`);
+    if (!r.ok) throw 0;
+    const a = (await r.json()).address || {};
+    const name = a.city || a.town || a.village || a.suburb || a.municipality || a.county || a.state_district || a.state;
+    if (!name) return;
+    named = { at: here, name: String(name) };
+    if (place.id === 'gps') { place.short = named.name; setTitle(); }
+  } catch {}
+}
+function geoFail(e) {
+  stopFollow();
+  if (place.id === 'gps') { place = SITES[2]; $('site').value = place.id; render(); tick(); }
+  $('siteNote').textContent = e && e.code === 1
+    ? 'Location permission is off. On iPhone: Settings → Privacy & Security → Location Services → Safari Websites → While Using. Or pick a site.'
+    : 'Couldn’t get your location here. Pick the nearest site instead.';
+}
+let retry = null;
+function geoErr(e) {
+  if (e && e.code === 1) return geoFail(e); // permission denied: stop for good
+  if (!lastFix) return geoFail(e);          // never got a position: fall back to a site
+  // Weak signal or timeout mid-drive: keep the last position and try again shortly.
+  $('siteNote').textContent = 'GPS signal lost for a moment. Using your last position and retrying…';
+  clearTimeout(retry);
+  retry = setTimeout(() => { if (follow) { const lf = lastFix; startFollow(); lastFix = lf; } }, 15000);
+}
+function startFollow() {
+  if (!navigator.geolocation) return geoFail();
+  follow = true; store.set('follow', '1');
+  $('gps').textContent = 'Following your location';
+  $('siteNote').textContent = 'Finding you…';
+  if (watchId != null) navigator.geolocation.clearWatch(watchId);
+  try { watchId = navigator.geolocation.watchPosition(useFix, geoErr, { enableHighAccuracy: false, maximumAge: 60000, timeout: 20000 }); }
+  catch (e) { geoFail(e); }
+}
+function stopFollow() {
+  follow = false; store.set('follow', '0');
+  if (watchId != null) navigator.geolocation.clearWatch(watchId);
+  watchId = null; $('gps').textContent = 'Follow my location';
+}
+
+const wxCache = new Map();
+async function loadWeather() {
+  const el = $('wx');
+  const link = `https://www.windy.com/${place.lat.toFixed(2)}/${place.lon.toFixed(2)}?clouds,${place.lat.toFixed(2)},${place.lon.toFixed(2)},10`;
+  el.innerHTML = `Check the <a href="${link}">cloud forecast for this site</a> before leaving.`;
+  try {
+    const key = `${place.lat.toFixed(1)},${place.lon.toFixed(1)}`; // ~10 km grid, refreshed every 30 min
+    let c = wxCache.get(key);
+    if (!c || Date.now() - c.at > 18e5) {
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${place.lat.toFixed(2)}&longitude=${place.lon.toFixed(2)}&hourly=cloud_cover&timezone=Asia%2FKolkata&forecast_days=3`);
+      if (!r.ok) throw 0;
+      c = { at: Date.now(), j: await r.json() }; wxCache.set(key, c);
+    }
+    const j = c.j;
+    const from = new Date(NIGHTS[nightIdx] + 4 * 36e5), to = new Date(NIGHTS[nightIdx] + 11 * 36e5);
+    wxHours = j.hourly.time.map((t, i) => [Date.parse(t + ':00+05:30'), j.hourly.cloud_cover[i]]);
+    const vals = j.hourly.time.map((t, i) => [new Date(t + ':00+05:30'), j.hourly.cloud_cover[i]]).filter(([t]) => t >= from && t <= to).map(([, v]) => v);
+    if (!vals.length) return;
+    const avg = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+    el.innerHTML = `Forecast cloud cover here, 22:00–05:00: <b>${avg}%</b> on average (best hour ${Math.min(...vals)}%). ${avg > 60 ? 'Mostly cloudy: consider the other night or another site.' : avg > 30 ? 'Patchy: watch the gaps.' : 'Looks clear.'} <a href="${link}">Map</a>`;
+  } catch {}
+}
+
+$('site').addEventListener('change', () => { lookAt = 0; });
+$('site').onchange = () => {
+  if ($('site').value === 'gps') { lastFix = null; return startFollow(); }
+  const s = SITES.find((x) => x.id === $('site').value);
+  if (s) { stopFollow(); place = s; store.set('site', s.id); }
+  render(); tick();
+};
+$('sky').onchange = () => { store.set('sky', $('sky').value); render(); tick(); };
+$('travel').onchange = () => { store.set('travel', $('travel').value); render(); tick(); };
+$('n0').onclick = () => { nightIdx = 0; render(); tick(); };
+$('n1').onclick = () => { nightIdx = 1; render(); tick(); };
+$('gps').onclick = () => { if (follow && watchId != null) { stopFollow(); $('siteNote').textContent = 'Stopped following. Pick a site or tap again.'; } else { lastFix = null; startFollow(); } };
+
+/* ---------- AR sky view ----------
+ * Camera: getUserMedia (back camera), iPhone and Android.
+ * Orientation, fixed for stability:
+ *  - iPhone: e.alpha comes from the gyro (smooth) but is relative to wherever the phone started;
+ *    webkitCompassHeading is true-north but noisy. We keep the gyro for motion and use the compass only
+ *    to slowly correct the north offset (complementary filter), so the overlay no longer jumps.
+ *  - Android: listen to 'deviceorientationabsolute' only (north-referenced) where it exists; mixing it with
+ *    the relative 'deviceorientation' stream made the overlay jump between two different references.
+ *  - The orientation matrix is then smoothed frame to frame.
+ * Device frame -> Earth frame (East, North, Up) is Rz(alpha)·Rx(beta)·Ry(gamma) (W3C); the back camera looks
+ * along the device's -z axis. Field of view is approximate (~65° along the long side). */
+const AR = { on: false, lastAbs: 0, started: 0, a: null, b: 0, g: 0, acc: null, abs: false, north: null, M: null, stream: null, off: +store.get('arOff', '0') };
+const FOV_LONG = 65;
+const rr = Math.PI / 180;
+const wrap = (d) => ((d % 360) + 540) % 360 - 180;
+const ABS_EVENT = 'ondeviceorientationabsolute' in window;
+function eulerMatrix(aDeg, bDeg, gDeg) {
+  const a = aDeg * rr, b = bDeg * rr, g = gDeg * rr;
+  const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
+  return [ // rows of Rz·Rx·Ry
+    [ca * cg - sa * sb * sg, -sa * cb, ca * sg + sa * sb * cg],
+    [sa * cg + ca * sb * sg, ca * cb, sa * sg - ca * sb * cg],
+    [-cb * sg, sb, cb * cg],
+  ];
+}
+function onOri(e) {
+  if (e.beta == null || e.alpha == null) return;
+  const now = Date.now(), iosCompass = e.webkitCompassHeading != null && !isNaN(e.webkitCompassHeading);
+  if (e.type === 'deviceorientationabsolute') AR.lastAbs = now;
+  // Prefer the north-referenced stream; use the relative one only if the absolute stream is silent
+  else if (!iosCompass && ABS_EVENT && (now - AR.lastAbs < 1500 || now - AR.started < 1000)) return;
+  AR.b = e.beta; AR.g = e.gamma;
+  const h = e.webkitCompassHeading;
+  if (h != null && !isNaN(h)) {
+    // iPhone: blend the compass into a slowly varying north offset; alpha itself stays gyro-smooth
+    AR.acc = e.webkitCompassAccuracy;
+    const target = wrap(360 - h - e.alpha);
+    const trust = AR.acc == null || AR.acc < 0 ? 0 : AR.acc > 45 ? 0.005 : 0.03; // uncalibrated compass: ignore
+    if (AR.north == null) AR.north = target;
+    else AR.north = wrap(AR.north + trust * wrap(target - AR.north));
+    AR.a = e.alpha + AR.north; AR.abs = true;
+  } else {
+    AR.a = e.alpha;
+    AR.abs = e.type === 'deviceorientationabsolute' || e.absolute === true;
+  }
+}
+function arMatrix() {
+  // Smooth the rotation matrix toward the latest reading, then re-orthonormalise (Gram-Schmidt on columns)
+  const T = eulerMatrix(AR.a + AR.off, AR.b, AR.g);
+  if (!AR.M) return (AR.M = T);
+  const k = 0.3, M = AR.M.map((r, i) => r.map((v, j) => v + k * (T[i][j] - v)));
+  const col = (j) => [M[0][j], M[1][j], M[2][j]], dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+  const nrm = (u) => { const l = Math.hypot(...u) || 1; return u.map((v) => v / l); };
+  const c0 = nrm(col(0)); let c1 = col(1); const d = dot(c0, c1); c1 = nrm(c1.map((v, i) => v - d * c0[i]));
+  const c2 = [c0[1] * c1[2] - c0[2] * c1[1], c0[2] * c1[0] - c0[0] * c1[2], c0[0] * c1[1] - c0[1] * c1[0]];
+  return (AR.M = [0, 1, 2].map((i) => [c0[i], c1[i], c2[i]]));
+}
+// Star colour from the catalogue's B-V colour index (approximate blackbody colours)
+const BV = [[-0.3, [155, 176, 255]], [0, [202, 215, 255]], [0.3, [248, 247, 255]], [0.6, [255, 244, 234]], [0.9, [255, 229, 207]], [1.2, [255, 210, 161]], [1.6, [255, 186, 128]], [2.0, [255, 160, 100]]];
+function starRGB(bv) {
+  if (bv <= BV[0][0]) return BV[0][1];
+  for (let i = 1; i < BV.length; i++) if (bv <= BV[i][0]) {
+    const [b0, c0] = BV[i - 1], [b1, c1] = BV[i], t = (bv - b0) / (b1 - b0);
+    return c0.map((v, j) => Math.round(v + (c1[j] - v) * t));
+  }
+  return BV[BV.length - 1][1];
+}
+function fieldStars(t) {
+  // All naked-eye stars (V < 4.6) from the Yale Bright Star Catalogue at NASA HEASARC
+  if (!window.STARS || !STARS.field) return [];
+  return STARS.field.map(([ra, dec, v, bv]) => { const p = Astro.precess(ra, dec, t); const h = Astro.altAz(p.ra, p.dec, place.lat, place.lon, t); return { alt: h.alt, az: h.az, v, bv }; });
+}
+async function startAR() {
+  const DOE = window.DeviceOrientationEvent;
+  let motion = true;
+  try { if (DOE && typeof DOE.requestPermission === 'function') motion = (await DOE.requestPermission()) !== 'denied'; } catch { motion = false; }
+  AR.denied = !motion; AR.north = null; AR.M = null; AR.a = null;
+  $('ar').classList.add('on'); AR.on = true;
+  $('arOff').value = AR.off; $('arOffV').textContent = `${AR.off}°`;
+  AR.started = Date.now(); AR.lastAbs = 0;
+  if (motion) { if (ABS_EVENT) addEventListener('deviceorientationabsolute', onOri); addEventListener('deviceorientation', onOri); }
+  try {
+    AR.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    $('arVid').srcObject = AR.stream; await $('arVid').play();
+  } catch { $('arVid').removeAttribute('src'); AR.noCam = true; }
+  try { AR.lock = await navigator.wakeLock.request('screen'); } catch {}
+  AR.started = Date.now();
+  requestAnimationFrame(arFrame);
+}
+function stopAR() {
+  AR.on = false; $('ar').classList.remove('on');
+  removeEventListener('deviceorientationabsolute', onOri); removeEventListener('deviceorientation', onOri);
+  if (AR.stream) AR.stream.getTracks().forEach((t) => t.stop()); AR.stream = null;
+  try { AR.lock && AR.lock.release(); } catch {}
+}
+let fieldCache = { t: 0, stars: [] };
+function arFrame() {
+  if (!AR.on) return;
+  const cv = $('arCv'), dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+  const hud = $('arHud');
+  if (AR.a == null) {
+    hud.innerHTML = AR.denied ? 'Motion access was refused. iPhone: Settings → Apps → Safari → Motion &amp; Orientation Access. Android: site settings → Motion sensors. Then reload.'
+      : Date.now() - AR.started > 2500
+      ? 'No motion data. Use Safari (iPhone) or Chrome (Android) and allow motion access.'
+      : 'Waiting for the compass…';
+    return requestAnimationFrame(arFrame);
+  }
+  const M = arMatrix(), now = Date.now();
+  if (now - fieldCache.t > 10000) fieldCache = { t: now, stars: fieldStars(now) }; // the sky turns 0.04° in 10 s
+  const ang = ((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0) * rr;
+  const f = (Math.max(W, H) / 2) / Math.tan(FOV_LONG / 2 * rr);
+  const P = (alt, az) => {
+    const w = [Math.cos(alt * rr) * Math.sin(az * rr), Math.cos(alt * rr) * Math.cos(az * rr), Math.sin(alt * rr)];
+    const d = [0, 1, 2].map((i) => M[0][i] * w[0] + M[1][i] * w[1] + M[2][i] * w[2]); // Mᵀ·w
+    const depth = -d[2];
+    const xs = d[0] * Math.cos(ang) - d[1] * Math.sin(ang), ys = d[0] * Math.sin(ang) + d[1] * Math.cos(ang);
+    return { x: W / 2 + f * xs / Math.max(depth, 1e-3), y: H / 2 - f * ys / Math.max(depth, 1e-3), front: depth > 0.05, dx: xs, dy: ys };
+  };
+  const vis = (p) => p.front && p.x > -50 && p.x < W + 50 && p.y > -50 && p.y < H + 50;
+  // Real star field, coloured by B-V, sized and glowing by magnitude
+  for (const st of fieldCache.stars) {
+    if (st.alt < -2) continue;
+    const p = P(st.alt, st.az); if (!vis(p)) continue;
+    const [r, g, b] = starRGB(st.bv), a = Math.min(1, Math.max(0.55, 1.2 - st.v * 0.14)), rad = Math.max(1.2, 4.2 - st.v * 0.65);
+    if (st.v < 2.2) { const gr = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad * 5); gr.addColorStop(0, `rgba(${r},${g},${b},0.55)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`); x.fillStyle = gr; x.beginPath(); x.arc(p.x, p.y, rad * 5, 0, 7); x.fill(); }
+    x.fillStyle = `rgba(${r},${g},${b},${a})`; x.beginPath(); x.arc(p.x, p.y, rad, 0, 7); x.fill();
+  }
+  x.lineCap = 'round'; x.font = '600 15px Outfit, system-ui, sans-serif'; x.textAlign = 'center';
+  x.shadowColor = '#000'; x.shadowBlur = 4;
+  // horizon and compass points
+  x.strokeStyle = '#7be0a6aa'; x.lineWidth = 2; x.beginPath(); let pen = false;
+  for (let az = 0; az <= 360; az += 2) { const p = P(0, az); if (p.front) { pen ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y); pen = true; } else pen = false; }
+  x.stroke();
+  for (const [t, az] of [['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SW', 225], ['W', 270], ['NW', 315]]) { const p = P(0, az); if (vis(p)) { x.fillStyle = '#7be0a6'; x.fillText(t, p.x, p.y - 8); } }
+  // constellation figures and names
+  for (const c of Astro.constellations(now, place.lat, place.lon)) {
+    x.strokeStyle = c.name === 'Gemini' ? 'rgba(201,182,255,.9)' : 'rgba(159,180,255,.55)'; x.lineWidth = c.name === 'Gemini' ? 2.2 : 1.2;
+    for (const [a, b] of c.lines) { const p = P(a.alt, a.az), q = P(b.alt, b.az); if (p.front && q.front && (vis(p) || vis(q))) { x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(q.x, q.y); x.stroke(); } }
+    x.font = '13px Outfit, system-ui, sans-serif';
+    for (const st of c.stars) { if (st.vmag >= (c.name === 'Gemini' ? 2.1 : 1.7)) continue; const p = P(st.alt, st.az); if (vis(p)) { x.fillStyle = '#e8ecff'; x.fillText(st.name, p.x, p.y + 20); } }
+    x.font = '600 15px Outfit, system-ui, sans-serif';
+    const p = P(c.centre.alt, c.centre.az);
+    if (vis(p)) { x.fillStyle = c.name === 'Gemini' ? '#ffb3cc' : '#b7c3ff'; x.fillText(c.name.toUpperCase(), p.x, p.y - 22); }
+  }
+  // Moon
+  const s = Astro.sky(now, place.lat, place.lon);
+  const pm = P(s.moon.alt, s.moon.az);
+  if (vis(pm)) { x.fillStyle = '#f4f1e0'; x.beginPath(); x.arc(pm.x, pm.y, 12, 0, 7); x.fill(); x.fillText('Moon', pm.x, pm.y + 30); }
+  // radiant
+  const pr = P(s.radiant.alt, s.radiant.az);
+  if (vis(pr)) {
+    x.strokeStyle = 'rgba(127,227,255,.8)'; x.lineWidth = 2;
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.3; x.beginPath(); x.moveTo(pr.x + 26 * Math.cos(a), pr.y + 26 * Math.sin(a)); x.lineTo(pr.x + 80 * Math.cos(a), pr.y + 80 * Math.sin(a)); x.stroke(); }
+    x.strokeStyle = '#ff8fb1'; x.lineWidth = 4; x.beginPath(); x.arc(pr.x, pr.y, 18, 0, 7); x.stroke();
+    x.fillStyle = '#ff8fb1'; x.fillText('Geminid radiant', pr.x, pr.y + 46);
+  } else {
+    let dx = pr.dx, dy = -pr.dy; if (!pr.front && Math.hypot(dx, dy) < 1e-6) dy = -1;
+    const k = Math.min((W / 2 - 40) / Math.abs(dx || 1e-6), (H / 2 - 90) / Math.abs(dy || 1e-6));
+    const ax = W / 2 + dx * k, ay = H / 2 + dy * k, th = Math.atan2(dy, dx);
+    x.fillStyle = '#ff8fb1'; x.beginPath(); x.moveTo(ax + 22 * Math.cos(th), ay + 22 * Math.sin(th));
+    x.lineTo(ax + 14 * Math.cos(th + 2.4), ay + 14 * Math.sin(th + 2.4)); x.lineTo(ax + 14 * Math.cos(th - 2.4), ay + 14 * Math.sin(th - 2.4)); x.fill();
+    x.fillText('Radiant', ax - 30 * Math.cos(th), ay - 30 * Math.sin(th) + 5);
+  }
+  // HUD
+  const cam = [-M[0][2], -M[1][2], -M[2][2]];
+  const cAlt = Math.asin(Math.max(-1, Math.min(1, cam[2]))) / rr, cAz = ((Math.atan2(cam[0], cam[1]) / rr) + 360) % 360;
+  const dAz = wrap(s.radiant.az - cAz), dAlt = s.radiant.alt - cAlt;
+  const turn = Math.abs(dAz) < 6 && Math.abs(dAlt) < 6 ? '<b>Radiant ahead</b>'
+    : `Radiant: ${Math.abs(dAz) >= 6 ? `turn ${dAz > 0 ? 'right' : 'left'} ${Math.abs(dAz).toFixed(0)}°` : ''}${Math.abs(dAz) >= 6 && Math.abs(dAlt) >= 6 ? ', ' : ''}${Math.abs(dAlt) >= 6 ? `tilt ${dAlt > 0 ? 'up' : 'down'} ${Math.abs(dAlt).toFixed(0)}°` : ''}`;
+  const accTxt = AR.acc != null && AR.acc >= 0
+    ? `<br>Compass ±${Math.round(AR.acc)}°${AR.acc > 25 ? ': wave the phone in a figure-8 to calibrate' : ''}`
+    : AR.acc != null && AR.acc < 0 ? '<br>Compass not calibrated: wave the phone in a figure-8'
+    : !AR.abs ? '<br>No true-north compass on this device: use the correction slider.' : '';
+  hud.innerHTML = `Pointing ${Math.round(cAz) % 360}° ${compass(cAz)}, ${cAlt.toFixed(0)}° up<br>${turn}`
+    + (s.radiant.alt <= 0 ? '<br>The radiant is below the horizon now.' : '') + accTxt
+    + (AR.noCam ? '<br>Camera unavailable: showing the sky map only.' : '');
+  requestAnimationFrame(arFrame);
+}
+$('arBtn').onclick = startAR;
+$('arClose').onclick = stopAR;
+$('arOff').oninput = () => { AR.off = +$('arOff').value; $('arOffV').textContent = `${AR.off}°`; store.set('arOff', AR.off); };
+window.__ar = { AR, arMatrix, pointing: () => { const M = AR.M || arMatrix(); return { az: ((Math.atan2(-M[0][2], -M[1][2]) / rr) + 360) % 360 }; } };
+
+const N = Astro.NASA, I = Astro.IMO;
+const SRC = [
+  ['Sun and Moon positions, moonset, darkness and dawn, Moon phase', 'NASA/JPL Horizons ephemeris, fetched for Chennai every 5 minutes across both nights. This page converts the positions to your exact location.', 'https://ssd.jpl.nasa.gov/horizons/'],
+  ['Peak night, rates, best time, active dates', `NASA: peak ${N.peakNight}; active ${N.active}; about ${N.rateDark}/h under clear, dark skies (closer to ${N.rateDarkMax} under truly dark skies); ${N.ratePerfect}/h under perfect conditions; best around 3 a.m. local time.`, 'https://www.nasa.gov/blogs/watch-the-skies/2026/12/08/dark-skies-dazzling-streaks-your-guide-to-the-2026-geminids/'],
+  ['Speed and parent body', `NASA: ${N.speedKms} km/s; from asteroid ${N.parent}.`, 'https://science.nasa.gov/solar-system/meteors-meteorites/geminids/'],
+  ['Radiant coordinates', `NASA names only the constellation Gemini. Coordinates are from the International Meteor Organization working list: RA ${I.ra}°, Dec +${I.dec}° at solar longitude ${I.sollongMax}° (reached ${Astro.peakTime ? fmt(Astro.peakTime, { day: 'numeric', month: 'short' }) + ' IST' : '14 Dec'}, computed from the NASA Sun), moving ${I.dRa}° and ${I.dDec}° per degree.`, 'https://www.imo.net/files/data/vmdb/vmdbrad.txt'],
+  ['Constellation star positions', 'Yale Bright Star Catalogue (5th revised edition) at NASA HEASARC: 27 bright stars in Gemini and the constellations around it. Stick-figure lines are for orientation only.', 'https://heasarc.gsfc.nasa.gov/W3Browse/star-catalog/bsc5p.html'],
+  ['Place name in the title', 'OpenStreetMap Nominatim, from your GPS position. Not NASA. Preset sites use their own names.', 'https://nominatim.openstreetmap.org/'],
+  ['Cloud forecast', 'Open-Meteo. Not NASA, which does not forecast weather. Used only for warnings and never changes the meteor rate.', 'https://open-meteo.com/'],
+  ['Rate at a given time', 'NASA’s figure × sin(radiant height), the standard correction for a radiant below the zenith. No other adjustment. NASA gives no number for suburban or city skies or for the night after the peak, so none is shown.', ''],
+];
+$('sources').innerHTML = SRC.map(([a, b, u]) => `<li><b>${a}.</b> ${b}${u ? ` <a href="${u}">Source</a>` : ''}</li>`).join('');
+
+function drawSkyBg() {
+  const cv = $('skybg'); if (!cv || !window.STARS) return;
+  const dpr = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+  const t = Date.now(), R = Math.hypot(W, H) * 0.62, cx = W / 2, cy = H * 0.55;
+  for (const [ra, dec, v, bv] of STARS.field) {
+    const p = Astro.precess(ra, dec, t), h = Astro.altAz(p.ra, p.dec, place.lat, place.lon, t);
+    if (h.alt <= 0) continue;
+    const r = R * (90 - h.alt) / 90, a = h.az * Math.PI / 180;
+    const px = cx + r * Math.sin(a), py = cy - r * Math.cos(a);
+    if (px < 0 || px > W || py < 0 || py > H) continue;
+    const [cr, cg, cb] = starRGB(bv);
+    x.fillStyle = `rgba(${cr},${cg},${cb},${Math.min(0.95, Math.max(0.4, 1.05 - v * 0.14))})`;
+    x.beginPath(); x.arc(px, py, Math.max(0.8, 2.4 - v * 0.36), 0, 7); x.fill();
+  }
+}
+drawSkyBg(); addEventListener('resize', drawSkyBg); setInterval(drawSkyBg, 60000);
+
+// Red night-vision mode: toggled from any screen (also inside AR), remembered on this device
+{
+  const btn = $('nvBtn'), meta = document.querySelector('meta[name="theme-color"]');
+  const apply = (on) => {
+    document.documentElement.classList.toggle('nv', on);
+    btn.setAttribute('aria-pressed', String(on));
+    btn.title = on ? 'Night-vision on: tap for full colour' : 'Red night-vision mode';
+    if (meta) meta.content = on ? '#000000' : '#07051a';
+    store.set('nv', on ? '1' : '0');
+  };
+  apply(document.documentElement.classList.contains('nv'));
+  btn.onclick = () => apply(!document.documentElement.classList.contains('nv'));
+}
+
+// Chapter rail: mark the chapter in view; reveal chapters as they arrive (native scrolling, no hijack)
+{
+  const links = [...document.querySelectorAll('.rail a')];
+  const byId = new Map(links.map((a) => [a.getAttribute('href').slice(1), a]));
+  const seen = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) {
+      e.target.classList.add('in');
+      const a = byId.get(e.target.id);
+      if (a) { links.forEach((l) => l.removeAttribute('aria-current')); a.setAttribute('aria-current', 'true'); const rail = a.parentElement; rail.scrollTo({ left: a.offsetLeft - rail.clientWidth / 2 + a.clientWidth / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+    }
+  }, { rootMargin: '-40% 0px -55% 0px' });
+  const reveal = new IntersectionObserver((entries) => { for (const e of entries) if (e.isIntersecting) e.target.classList.add('in'); }, { rootMargin: '0px 0px -10% 0px' });
+  document.querySelectorAll('#tonight, .chapter[id]').forEach((el) => seen.observe(el));
+  document.querySelectorAll('.chapter').forEach((el) => reveal.observe(el));
+  links[0].setAttribute('aria-current', 'true');
+}
+
+render(); tick(); setInterval(tick, 1000); setInterval(render, 60000);
+// Auto-locate on open. Ask straight away unless the viewer turned following off; skip quietly if already denied.
+if (follow && navigator.geolocation) {
+  const go = () => startFollow();
+  if (navigator.permissions && navigator.permissions.query) {
+    navigator.permissions.query({ name: 'geolocation' }).then((st) => { if (st.state !== 'denied') go(); else geoFail({ code: 1 }); }).catch(go);
+  } else go();
+}
+}
+</script>
+</body>
+</html>
