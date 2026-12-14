@@ -12,6 +12,37 @@
 
 A phone-first web app for the **Geminid meteor shower, 13–15 December 2026** (ஜெமினிட் விண்கல் மழை), as seen from Chennai and nearby dark sites. It shows what's happening in the sky right now, tells you when to leave and when to look, and rings alarms on your iPhone.
 
+## Screenshots
+
+> **How to read these.** Every screenshot is the real app, not a mock-up. They were captured on an iPhone-sized screen (390 × 844) with the clock fixed at **02:30 IST on 14 Dec 2026**, the peak night, at the site south of Mahabalipuram. Every number on screen was computed from the sources below, not typed in. Each caption says where its numbers come from.
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/screenshots/01-tonight.jpg" alt="Chapter 01 Tonight: NASA meteor photo, title, sources, verdict and live numbers"><br><b>01 · Tonight.</b> NASA meteor photo (NASA/Bill Dunford), source links, the verdict and live numbers. <b>47 meteors/h</b> = NASA's 50/h × sin(69° radiant height). The 69° comes from the IMO radiant converted to your location.</td>
+<td width="33%" valign="top"><img src="docs/screenshots/02-sky-chart.jpg" alt="Round sky chart with real stars, Gemini, the radiant and constellation names"><br><b>Sky chart.</b> Your sky now, with the horizon at the edge and overhead in the centre. The stars are real (NASA HEASARC catalogue, coloured by their B−V colour index), plus Gemini's figure and the radiant.</td>
+<td width="33%" valign="top"><img src="docs/screenshots/03-where-to-look.jpg" alt="Chapter 02 Where to look: constellations with live height and direction"><br><b>02 · Where to look.</b> Gemini and its neighbours, each with its live height, direction and distance from the radiant. Positions come from the NASA HEASARC star catalogue.</td>
+</tr>
+<tr>
+<td valign="top"><img src="docs/screenshots/04-plan.jpg" alt="Chapter 03 night plan with leave, start, radiant highest, best viewing and dawn"><br><b>03 · Night plan.</b> Moonset, full darkness and dawn come from NASA JPL Horizons. The radiant's highest point is calculated. "Best viewing around 3 a.m." is NASA's advice.</td>
+<td valign="top"><img src="docs/screenshots/05-forecast.jpg" alt="Hour-by-hour bars of meteors per hour"><br><b>Hour-by-hour forecast.</b> NASA's 50/h × sin(radiant height), shown only while the sky is fully dark. The current half-hour is highlighted.</td>
+<td valign="top"><img src="docs/screenshots/06-alarms.jpg" alt="Chapter 04 Alarms: calendar, Clock-app times and in-page alarm"><br><b>04 · Alarms.</b> Calendar alerts, Clock-app times to copy (the only alarms that ring through silent mode), and an in-page alarm.</td>
+</tr>
+<tr>
+<td valign="top"><img src="docs/screenshots/10-ar-sky-view.jpg" alt="AR sky view with Gemini, Castor, Pollux, the radiant ring and compass correction"><br><b>AR sky view.</b> Real stars, Gemini's figure, the radiant and the horizon over the camera. In this capture the camera image is replaced by black and the phone's orientation is simulated, because a test browser has no real sky or compass.</td>
+<td valign="top"><img src="docs/screenshots/11-ar-night-vision.jpg" alt="AR sky view in red night-vision mode"><br><b>AR in red night-vision mode.</b> The eye button turns everything red-only, including the camera, so your eyes stay adapted to the dark.</td>
+<td valign="top"><img src="docs/screenshots/12-night-vision.jpg" alt="Main page in red night-vision mode"><br><b>Night-vision mode on the page.</b> Every chapter stays usable in red.</td>
+</tr>
+<tr>
+<td valign="top"><img src="docs/screenshots/07-story.jpg" alt="Chapter 05 Meet the Geminids with NASA facts"><br><b>05 · The story.</b> 3200 Phaethon, 35 km/s, active dates and rates, each quoted from NASA and credited.</td>
+<td valign="top"><img src="docs/screenshots/08-nasa-photos.jpg" alt="NASA photos with captions, credits and source notes"><br><b>NASA photos.</b> Each photo carries NASA's own caption, its credit and a source link. Where the photo itself disagrees with the caption (a 2010 date stamp, a Perseid-season camera date), a note says so.</td>
+<td valign="top"><img src="docs/screenshots/09-sources.jpg" alt="Chapter 07 Where every number comes from"><br><b>07 · Sources.</b> Every input and its source, with links. Sources that aren't NASA (IMO, Open-Meteo, OpenStreetMap) are labelled as such.</td>
+</tr>
+</table>
+
+<img src="docs/screenshots/13-desktop.jpg" alt="Desktop layout: full-width NASA photo, title, live numbers and the sky chart">
+
+**Desktop.** The same app at 1440 px wide: a full-width photo, the live numbers and the sky chart side by side.
+
 ## What it does
 
 | | |
@@ -31,7 +62,7 @@ A phone-first web app for the **Geminid meteor shower, 13–15 December 2026** (
 | **Cloud forecast** | Average and best-hour cloud cover for 22:00–05:00 at your spot, from Open-Meteo. |
 | **Alarms** | Calendar alerts, Clock-app times you can copy, and a page that rings while it's open. |
 
-## Using it on iPhone
+## Using it on your phone
 
 1. Open the live link in **Safari**. Allow location ("While Using App").
 2. Optional: Share → **Add to Home Screen** to open it full-screen like an app.
@@ -62,10 +93,11 @@ If location is off, turn it on in Settings → Privacy & Security → Location S
 | `ephemeris.js` | NASA/JPL Horizons Sun and Moon tables. Generated by `build-ephemeris.py`. |
 | `stars.js` | Bright-star positions and the star field from NASA HEASARC. Generated by `build-stars.py`. |
 | `img/` | The three NASA photos, resized for phones. |
+| `docs/screenshots/` | README screenshots of the real app (about 0.9 MB in total). |
 | `astro.js` | Interpolates the Horizons tables, places the IMO radiant, converts positions to your location, and holds NASA's published figures. |
 | `geminids-chennai.ics` | A ready-made calendar for both nights (south of Mahabalipuram, 60 min travel). |
 | `build-ics.js` | Rebuilds the `.ics` file: `node build-ics.js` |
-| `stamp.js` | Adds version tags to the script links after `astro.js` or `ephemeris.js` changes: `node stamp.js` |
+| `stamp.js` | Adds version tags to the script links after `astro.js`, `ephemeris.js` or `stars.js` changes: `node stamp.js` |
 
 ## Run locally
 
@@ -78,7 +110,9 @@ Browsers only allow location on `https://` pages or on `localhost`.
 
 ## Deploy
 
-GitHub Pages serves the repository root from the branch chosen in **Settings → Pages → Deploy from a branch**. A push to that branch goes live in about a minute.
+GitHub Pages publishes the repository root from **`main`** (Settings → Pages → Deploy from a branch). A merge or push to `main` goes live in about a minute.
+
+To refresh the README screenshots, run the app locally and capture it with Playwright at 390 × 844 with the clock fixed. The images are in `docs/screenshots/`.
 
 ## Where every number comes from
 
