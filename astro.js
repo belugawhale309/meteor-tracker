@@ -92,12 +92,24 @@
     return null;
   })();
 
+  /* Moon as seen from the observer rather than Earth's centre (parallax up to ~1°):
+   * subtract the observer's position (WGS84 ellipsoid, sea level) from the Moon's geocentric vector. */
+  function topocentric(ra, dec, distKm, lat, lon, t) {
+    const f = 1 / 298.257223563, a = 6378.137, e2 = f * (2 - f);
+    const N = a / Math.sqrt(1 - e2 * sin(lat) ** 2);
+    const th = lst(t, lon);
+    const ox = N * cos(lat) * cos(th), oy = N * cos(lat) * sin(th), oz = N * (1 - e2) * sin(lat);
+    const x = distKm * cos(dec) * cos(ra) - ox, y = distKm * cos(dec) * sin(ra) - oy, z = distKm * sin(dec) - oz;
+    return { ra: norm(Math.atan2(y, x) / R), dec: Math.atan2(z, Math.hypot(x, y)) / R };
+  }
+
   function sky(t, lat, lon) {
     const ok = inRange(t);
     const S = EPHEM.sun, M = EPHEM.moon;
     const sun = altAz(interp(S, t, 0, true), interp(S, t, 1), lat, lon, t);
-    const moon = altAz(interp(M, t, 0, true), interp(M, t, 1), lat, lon, t);
-    moon.illum = interp(M, t, 4) / 100;
+    const mt = topocentric(interp(M, t, 0, true), interp(M, t, 1), interp(M, t, 3), lat, lon, t);
+    const moon = altAz(mt.ra, mt.dec, lat, lon, t);
+    moon.illum = interp(M, t, 2) / 100;
     const r = radiant(t);
     const rad = altAz(r.ra, r.dec, lat, lon, t);
     // Astronomical darkness: Sun more than 18 degrees below the horizon (standard definition).
@@ -125,7 +137,7 @@
     return { pts, hourly, firstDark, lastDark, moonset, transit, start };
   }
 
-  const api = { sky, night, rate, radiant, constellations, precess, altAz, sollong, peakTime, NASA, IMO, T0, T1, EPHEM };
+  const api = { sky, night, rate, radiant, constellations, precess, topocentric, altAz, sollong, peakTime, NASA, IMO, T0, T1, EPHEM };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Astro = api;
 })(typeof window !== 'undefined' ? window : globalThis);
