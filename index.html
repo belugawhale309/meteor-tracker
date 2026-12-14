@@ -7,13 +7,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Geminids over Chennai</title>
-<meta name="claude:search" content="A live meteor shower tracker for the December 2026 Geminids seen from Chennai. It shows where the radiant sits in the sky right now, an hour-by-hour forecast of meteors you can expect, the key times to leave and to look, and alarms that ring on the phone. Its title changes to the place being watched from. It lists which constellations to look at and offers an augmented-reality camera view that draws Gemini, the radiant and nearby constellations over the live sky. It can follow the viewer's own position live, and links the source of every number at the top: NASA JPL Horizons positions, NASA's published shower rates and the IMO radiant. Dark night-sky look with a round sky chart, like a stargazing planner app.">
+<meta name="claude:search" content="A live meteor shower tracker for the December 2026 Geminids seen from Chennai. It shows where the radiant sits in the sky right now, an hour-by-hour forecast of meteors you can expect, the key times to leave and to look, and alarms that ring on the phone. Its title changes to the place being watched from. It has a cosmic night-sky look drawn from real star positions, a short illustrated guide to the shower with credited NASA photos, lists which constellations to look at and offers an augmented-reality camera view that draws Gemini, the radiant and nearby constellations over the live sky. It can follow the viewer's own position live, and links the source of every number at the top: NASA JPL Horizons positions, NASA's published shower rates and the IMO radiant. Dark night-sky look with a round sky chart, like a stargazing planner app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Noto+Sans+Tamil:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#080a14;--panel:#111528;--line:#252b4a;--ink:#eef1fb;--dim:#9aa3c7;--acc:#7fd1ff;--hot:#ff7a59;--ok:#7be0a6}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+html{background:#05060d}
+body{margin:0;background:radial-gradient(1200px 700px at 85% -10%,rgba(64,92,190,.28),transparent 60%),radial-gradient(900px 600px at -10% 30%,rgba(120,60,150,.18),transparent 60%),radial-gradient(1000px 800px at 60% 110%,rgba(20,120,140,.16),transparent 60%),#05060d;background-attachment:fixed;color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 main{max-width:1240px;margin:0 auto;padding:16px}
 h1{font-size:clamp(32px,7vw,52px);line-height:1.05;margin:8px 0 4px;font-weight:800}
 h2{font-size:22px;margin:0 0 12px}
@@ -23,11 +24,30 @@ h2{font-size:22px;margin:0 0 12px}
 #chart{width:100%;max-width:460px;aspect-ratio:1;display:block;margin:0 auto}
 .now{font-size:15px;color:var(--dim)}
 .big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
-.big div{background:var(--panel);border-radius:14px;padding:12px 14px}
+.big div{background:rgba(14,18,38,.92);border:1px solid rgba(140,160,255,.14);border-radius:16px;padding:12px 14px}
 .big b{display:block;font-size:34px;line-height:1.1;font-weight:800}
 .big span{font-size:14px;color:var(--dim)}
 #verdict{font-size:19px;font-weight:600;margin:8px 0}
-section{background:var(--panel);border-radius:18px;padding:18px;margin:18px 0}
+section{background:rgba(14,18,38,.92);border:1px solid rgba(140,160,255,.14);border-radius:20px;padding:18px;margin:18px 0;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  section,.big div{background:rgba(14,18,38,.62);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
+}
+@media (prefers-contrast:more){section,.big div{background:#0b0e1d;backdrop-filter:none;-webkit-backdrop-filter:none;border-color:#8ea0ff}}
+#skybg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+main{position:relative}
+h1{background:none}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:12px 0 18px}
+.facts div{background:rgba(5,8,22,.55);border:1px solid rgba(140,160,255,.14);border-radius:14px;padding:12px}
+.facts b{display:block;font-size:22px;line-height:1.15;color:#fff}
+.facts span{font-size:14px;color:var(--dim)}
+.facts a{font-size:13px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+figure{margin:0;background:rgba(5,8,22,.6);border:1px solid rgba(140,160,255,.14);border-radius:16px;overflow:hidden}
+figure img{display:block;width:100%;height:auto;background:#000}
+figcaption{padding:12px 14px;font-size:14px;line-height:1.45}
+figcaption .cap{color:var(--ink)}
+figcaption .credit{display:block;margin-top:8px;color:var(--dim);font-size:13px}
+figcaption .warn{display:block;margin-top:6px;color:#ffcf9f;font-size:13px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 select,input,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#0b0e1d;color:var(--ink);padding:0 12px}
 button{background:var(--acc);color:#05111c;border:0;font-weight:600;cursor:pointer}
@@ -57,7 +77,7 @@ ul.tips{padding-left:20px;margin:0}
 .src a:hover{border-color:var(--acc)}
 .srcnote{font-size:13px;color:var(--dim);margin:0 0 4px}
 .look{list-style:none;padding:0;margin:0;display:grid;gap:8px}
-.look li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 12px;border-radius:12px;background:#0b0e1d}
+.look li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 12px;border-radius:12px;background:rgba(5,8,22,.6);border:1px solid rgba(140,160,255,.1)}
 .look li.rad{outline:2px solid var(--hot)}
 .look b{font-size:17px}.look .pos{font-weight:700;color:var(--acc);text-align:end;white-space:nowrap}
 .look small{grid-column:1/-1;color:var(--dim)}
@@ -75,6 +95,7 @@ ul.tips{padding-left:20px;margin:0}
 </style>
 </head>
 <body>
+<canvas id="skybg" aria-hidden="true"></canvas>
 <main>
   <div class="hero">
     <div>
@@ -157,6 +178,44 @@ ul.tips{padding-left:20px;margin:0}
     <p class="status" id="armState"></p>
   </section>
 
+  <section id="about">
+    <h2>Meet the Geminids</h2>
+    <p>Most meteor showers come from comets. The Geminids are unusual: NASA traces them to <b>3200 Phaethon</b>, “an asteroid or a possible ‘rock comet’” that circles the Sun every 1.4 years. Each December Earth passes through the trail of grit Phaethon has left behind, and the particles burn up high in our atmosphere. Their paths all point back to the constellation Gemini, the Twins.</p>
+    <div class="facts">
+      <div><b>3200 Phaethon</b><span>Parent body, 5.10 km (3.17 mi) across · NASA Science</span></div>
+      <div><b>35 km/s</b><span>Meteor speed, 22 mi/s · NASA Science (from the American Meteor Society)</span></div>
+      <div><b>4–17 Dec</b><span>Active period in 2026; peak night 13–14 Dec · NASA</span></div>
+      <div><b>≈50 / hour</b><span>Clear, dark skies at the peak; 150 under perfect conditions · NASA</span></div>
+      <div><b>≈3 a.m.</b><span>Best time to watch, local time · NASA</span></div>
+    </div>
+    <div class="gallery">
+      <figure>
+        <img src="img/nasa-geminids-2014-composite.jpg" width="768" height="576" loading="lazy" alt="All-sky camera view with dozens of meteor streaks crossing the night sky.">
+        <figcaption>
+          <span class="cap">“Over 100 meteors are recorded in this composite image taken during the peak of the Geminids meteor shower in 2014.”</span>
+          <span class="credit">Credit: NASA/MSFC/Danielle Moser, NASA’s Meteoroid Environment Office · <a href="https://science.nasa.gov/solar-system/meteors-meteorites/geminids/">Source: NASA Science, Geminids</a></span>
+          <span class="warn">Note: the camera’s own date stamp in the image reads 20101214 (14 Dec 2010), not 2014. Caption quoted as NASA published it.</span>
+        </figcaption>
+      </figure>
+      <figure>
+        <img src="img/nasa-arecibo-phaethon-radar.jpg" width="800" height="600" loading="lazy" alt="Grid of grey radar images showing the rounded shape of asteroid 3200 Phaethon.">
+        <figcaption>
+          <span class="cap">“These radar images of near-Earth asteroid 3200 Phaethon were generated by astronomers at the National Science Foundation’s Arecibo Observatory on Dec. 17, 2017.”</span>
+          <span class="credit">Credit: Arecibo Observatory/NASA/NSF · <a href="https://science.nasa.gov/solar-system/meteors-meteorites/geminids/">Source: NASA Science, Geminids</a> · <a href="https://images.nasa.gov/details/PIA22185">NASA Image Library PIA22185</a></span>
+        </figcaption>
+      </figure>
+      <figure>
+        <img src="img/nasa-meteor-dunford.jpg" width="1200" height="759" loading="lazy" alt="A bright meteor streaks down the right of a starry sky, beside a silhouetted tree.">
+        <figcaption>
+          <span class="cap">The photo NASA uses to illustrate its 2026 Geminids viewing guide.</span>
+          <span class="credit">Credit: NASA/Bill Dunford · <a href="https://www.nasa.gov/blogs/watch-the-skies/2026/12/08/dark-skies-dazzling-streaks-your-guide-to-the-2026-geminids/">Source: NASA Watch the Skies, 8 Dec 2026</a></span>
+          <span class="warn">Note: NASA gives no caption, and the file’s camera data is dated 13 Aug 2016, the Perseid peak, so this shows a meteor, likely not a Geminid.</span>
+        </figcaption>
+      </figure>
+    </div>
+    <p class="note">NASA’s image library has no other Geminid photos (searches for “geminid” and “geminids” return nothing), and ESA’s image search was unavailable, so these are the genuine images NASA publishes with its Geminid pages. ISRO publishes none that we could find.</p>
+  </section>
+
   <section>
     <h2>Before you go</h2>
     <ul class="tips">
@@ -193,7 +252,7 @@ window.addEventListener('error', function () {
 });
 </script>
 <script src="ephemeris.js?v=39124784"></script>
-<script src="stars.js?v=459dbf6a"></script>
+<script src="stars.js?v=85bfbdd0"></script>
 <script src="astro.js?v=c779945d"></script>
 <script>
 {
@@ -329,12 +388,28 @@ function look(now) {
   }).join('');
 }
 
+let chartCache = { t: 0, key: '', svg: '' };
+function chartStars(t, pos) {
+  const key = place.lat.toFixed(2) + place.lon.toFixed(2);
+  if (t - chartCache.t < 30000 && key === chartCache.key) return chartCache.svg;
+  let svg = '';
+  if (window.STARS && STARS.field) for (const [ra, dec, v, bv] of STARS.field) {
+    if (v > 4.2) continue;
+    const p = Astro.precess(ra, dec, t), h = Astro.altAz(p.ra, p.dec, place.lat, place.lon, t);
+    if (h.alt <= 0) continue;
+    const [x, y] = pos(h.alt, h.az), [r, g, b] = starRGB(bv);
+    svg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(0.6, 2.6 - v * 0.45).toFixed(2)}" fill="rgb(${r},${g},${b})" opacity="${Math.min(1, Math.max(0.35, 1.1 - v * 0.15)).toFixed(2)}"/>`;
+  }
+  chartCache = { t, key, svg };
+  return svg;
+}
+
 function draw(s) {
   const svg = $('chart'), W = 400, c = W / 2, R = 180;
   const pos = (alt, az) => { const r = R * (90 - alt) / 90; return [c + r * Math.sin(az * Math.PI / 180), c - r * Math.cos(az * Math.PI / 180)]; };
   const rings = [0, 30, 60].map((a) => `<circle cx="${c}" cy="${c}" r="${R * (90 - a) / 90}" fill="${a ? 'none' : '#0d1124'}" stroke="#252b4a"/>`).join('');
   const lbl = [['N', 0], ['E', 90], ['S', 180], ['W', 270]].map(([t, az]) => { const [x, y] = pos(-9, az); return `<text x="${x}" y="${y + 6}" text-anchor="middle" fill="#9aa3c7" font-size="18" font-weight="600">${t}</text>`; }).join('');
-  let body = '';
+  let body = chartStars(s.t, pos);
   for (const c of Astro.constellations(s.t, place.lat, place.lon)) {
     for (const [a, b] of c.lines) if (a.alt > 0 && b.alt > 0) { const [x1, y1] = pos(a.alt, a.az), [x2, y2] = pos(b.alt, b.az); body += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#3a4a7a" stroke-width="1.2"/>`; }
     for (const st of c.stars) if (st.alt > 0) { const [x, y] = pos(st.alt, st.az); body += `<circle cx="${x}" cy="${y}" r="${Math.max(1.2, 4 - st.vmag)}" fill="#dfe6ff"/>`; }
@@ -510,14 +585,23 @@ $('n1').onclick = () => { nightIdx = 1; render(); tick(); };
 $('gps').onclick = () => { if (follow && watchId != null) { stopFollow(); $('siteNote').textContent = 'Stopped following. Pick a site or tap again.'; } else { lastFix = null; startFollow(); } };
 
 /* ---------- AR sky view ----------
- * Camera: getUserMedia (back camera). Orientation: deviceorientation; on iPhone, webkitCompassHeading gives
- * true-north heading. Device frame -> Earth frame (East, North, Up) is Rz(alpha)·Rx(beta)·Ry(gamma) (W3C spec);
- * the back camera looks along the device's -z axis. Field of view is approximate (~65° along the long side). */
-const AR = { on: false, a: null, b: 0, g: 0, acc: null, abs: false, stream: null, off: +store.get('arOff', '0'), last: 0 };
+ * Camera: getUserMedia (back camera), iPhone and Android.
+ * Orientation, fixed for stability:
+ *  - iPhone: e.alpha comes from the gyro (smooth) but is relative to wherever the phone started;
+ *    webkitCompassHeading is true-north but noisy. We keep the gyro for motion and use the compass only
+ *    to slowly correct the north offset (complementary filter), so the overlay no longer jumps.
+ *  - Android: listen to 'deviceorientationabsolute' only (north-referenced) where it exists; mixing it with
+ *    the relative 'deviceorientation' stream made the overlay jump between two different references.
+ *  - The orientation matrix is then smoothed frame to frame.
+ * Device frame -> Earth frame (East, North, Up) is Rz(alpha)·Rx(beta)·Ry(gamma) (W3C); the back camera looks
+ * along the device's -z axis. Field of view is approximate (~65° along the long side). */
+const AR = { on: false, lastAbs: 0, started: 0, a: null, b: 0, g: 0, acc: null, abs: false, north: null, M: null, stream: null, off: +store.get('arOff', '0') };
 const FOV_LONG = 65;
 const rr = Math.PI / 180;
-function arMatrix() {
-  const a = (AR.a + AR.off) * rr, b = AR.b * rr, g = AR.g * rr;
+const wrap = (d) => ((d % 360) + 540) % 360 - 180;
+const ABS_EVENT = 'ondeviceorientationabsolute' in window;
+function eulerMatrix(aDeg, bDeg, gDeg) {
+  const a = aDeg * rr, b = bDeg * rr, g = gDeg * rr;
   const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
   return [ // rows of Rz·Rx·Ry
     [ca * cg - sa * sb * sg, -sa * cb, ca * sg + sa * sb * cg],
@@ -526,19 +610,61 @@ function arMatrix() {
   ];
 }
 function onOri(e) {
-  if (e.webkitCompassHeading != null && !isNaN(e.webkitCompassHeading)) { AR.a = 360 - e.webkitCompassHeading; AR.abs = true; AR.acc = e.webkitCompassAccuracy; }
-  else if (e.alpha != null) { AR.a = e.alpha; AR.abs = AR.abs || e.absolute === true || e.type === 'deviceorientationabsolute'; }
-  if (e.beta != null) { AR.b = e.beta; AR.g = e.gamma; }
-  AR.last = Date.now();
+  if (e.beta == null || e.alpha == null) return;
+  const now = Date.now(), iosCompass = e.webkitCompassHeading != null && !isNaN(e.webkitCompassHeading);
+  if (e.type === 'deviceorientationabsolute') AR.lastAbs = now;
+  // Prefer the north-referenced stream; use the relative one only if the absolute stream is silent
+  else if (!iosCompass && ABS_EVENT && (now - AR.lastAbs < 1500 || now - AR.started < 1000)) return;
+  AR.b = e.beta; AR.g = e.gamma;
+  const h = e.webkitCompassHeading;
+  if (h != null && !isNaN(h)) {
+    // iPhone: blend the compass into a slowly varying north offset; alpha itself stays gyro-smooth
+    AR.acc = e.webkitCompassAccuracy;
+    const target = wrap(360 - h - e.alpha);
+    const trust = AR.acc == null || AR.acc < 0 ? 0 : AR.acc > 45 ? 0.005 : 0.03; // uncalibrated compass: ignore
+    if (AR.north == null) AR.north = target;
+    else AR.north = wrap(AR.north + trust * wrap(target - AR.north));
+    AR.a = e.alpha + AR.north; AR.abs = true;
+  } else {
+    AR.a = e.alpha;
+    AR.abs = e.type === 'deviceorientationabsolute' || e.absolute === true;
+  }
+}
+function arMatrix() {
+  // Smooth the rotation matrix toward the latest reading, then re-orthonormalise (Gram-Schmidt on columns)
+  const T = eulerMatrix(AR.a + AR.off, AR.b, AR.g);
+  if (!AR.M) return (AR.M = T);
+  const k = 0.3, M = AR.M.map((r, i) => r.map((v, j) => v + k * (T[i][j] - v)));
+  const col = (j) => [M[0][j], M[1][j], M[2][j]], dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+  const nrm = (u) => { const l = Math.hypot(...u) || 1; return u.map((v) => v / l); };
+  const c0 = nrm(col(0)); let c1 = col(1); const d = dot(c0, c1); c1 = nrm(c1.map((v, i) => v - d * c0[i]));
+  const c2 = [c0[1] * c1[2] - c0[2] * c1[1], c0[2] * c1[0] - c0[0] * c1[2], c0[0] * c1[1] - c0[1] * c1[0]];
+  return (AR.M = [0, 1, 2].map((i) => [c0[i], c1[i], c2[i]]));
+}
+// Star colour from the catalogue's B-V colour index (approximate blackbody colours)
+const BV = [[-0.3, [155, 176, 255]], [0, [202, 215, 255]], [0.3, [248, 247, 255]], [0.6, [255, 244, 234]], [0.9, [255, 229, 207]], [1.2, [255, 210, 161]], [1.6, [255, 186, 128]], [2.0, [255, 160, 100]]];
+function starRGB(bv) {
+  if (bv <= BV[0][0]) return BV[0][1];
+  for (let i = 1; i < BV.length; i++) if (bv <= BV[i][0]) {
+    const [b0, c0] = BV[i - 1], [b1, c1] = BV[i], t = (bv - b0) / (b1 - b0);
+    return c0.map((v, j) => Math.round(v + (c1[j] - v) * t));
+  }
+  return BV[BV.length - 1][1];
+}
+function fieldStars(t) {
+  // All naked-eye stars (V < 4.6) from the Yale Bright Star Catalogue at NASA HEASARC
+  if (!window.STARS || !STARS.field) return [];
+  return STARS.field.map(([ra, dec, v, bv]) => { const p = Astro.precess(ra, dec, t); const h = Astro.altAz(p.ra, p.dec, place.lat, place.lon, t); return { alt: h.alt, az: h.az, v, bv }; });
 }
 async function startAR() {
   const DOE = window.DeviceOrientationEvent;
   let motion = true;
   try { if (DOE && typeof DOE.requestPermission === 'function') motion = (await DOE.requestPermission()) !== 'denied'; } catch { motion = false; }
-  AR.denied = !motion;
+  AR.denied = !motion; AR.north = null; AR.M = null; AR.a = null;
   $('ar').classList.add('on'); AR.on = true;
   $('arOff').value = AR.off; $('arOffV').textContent = `${AR.off}°`;
-  if (motion) { addEventListener('deviceorientationabsolute', onOri); addEventListener('deviceorientation', onOri); }
+  AR.started = Date.now(); AR.lastAbs = 0;
+  if (motion) { if (ABS_EVENT) addEventListener('deviceorientationabsolute', onOri); addEventListener('deviceorientation', onOri); }
   try {
     AR.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
     $('arVid').srcObject = AR.stream; await $('arVid').play();
@@ -553,20 +679,22 @@ function stopAR() {
   if (AR.stream) AR.stream.getTracks().forEach((t) => t.stop()); AR.stream = null;
   try { AR.lock && AR.lock.release(); } catch {}
 }
+let fieldCache = { t: 0, stars: [] };
 function arFrame() {
   if (!AR.on) return;
   const cv = $('arCv'), dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
-  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
   const hud = $('arHud');
   if (AR.a == null) {
-    hud.innerHTML = AR.denied ? 'Motion access was refused. iPhone: Settings → Apps → Safari → Motion &amp; Orientation Access, then reload.'
+    hud.innerHTML = AR.denied ? 'Motion access was refused. iPhone: Settings → Apps → Safari → Motion &amp; Orientation Access. Android: site settings → Motion sensors. Then reload.'
       : Date.now() - AR.started > 2500
-      ? 'No motion data. Use Safari on iPhone and allow Motion &amp; Orientation access (Settings → Safari).'
+      ? 'No motion data. Use Safari (iPhone) or Chrome (Android) and allow motion access.'
       : 'Waiting for the compass…';
     return requestAnimationFrame(arFrame);
   }
   const M = arMatrix(), now = Date.now();
+  if (now - fieldCache.t > 10000) fieldCache = { t: now, stars: fieldStars(now) }; // the sky turns 0.04° in 10 s
   const ang = ((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0) * rr;
   const f = (Math.max(W, H) / 2) / Math.tan(FOV_LONG / 2 * rr);
   const P = (alt, az) => {
@@ -577,6 +705,14 @@ function arFrame() {
     return { x: W / 2 + f * xs / Math.max(depth, 1e-3), y: H / 2 - f * ys / Math.max(depth, 1e-3), front: depth > 0.05, dx: xs, dy: ys };
   };
   const vis = (p) => p.front && p.x > -50 && p.x < W + 50 && p.y > -50 && p.y < H + 50;
+  // Real star field, coloured by B-V, sized and glowing by magnitude
+  for (const st of fieldCache.stars) {
+    if (st.alt < -2) continue;
+    const p = P(st.alt, st.az); if (!vis(p)) continue;
+    const [r, g, b] = starRGB(st.bv), a = Math.min(1, Math.max(0.55, 1.2 - st.v * 0.14)), rad = Math.max(1.2, 4.2 - st.v * 0.65);
+    if (st.v < 2.2) { const gr = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad * 5); gr.addColorStop(0, `rgba(${r},${g},${b},0.55)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`); x.fillStyle = gr; x.beginPath(); x.arc(p.x, p.y, rad * 5, 0, 7); x.fill(); }
+    x.fillStyle = `rgba(${r},${g},${b},${a})`; x.beginPath(); x.arc(p.x, p.y, rad, 0, 7); x.fill();
+  }
   x.lineCap = 'round'; x.font = '600 15px Outfit, system-ui, sans-serif'; x.textAlign = 'center';
   x.shadowColor = '#000'; x.shadowBlur = 4;
   // horizon and compass points
@@ -584,13 +720,13 @@ function arFrame() {
   for (let az = 0; az <= 360; az += 2) { const p = P(0, az); if (p.front) { pen ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y); pen = true; } else pen = false; }
   x.stroke();
   for (const [t, az] of [['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SW', 225], ['W', 270], ['NW', 315]]) { const p = P(0, az); if (vis(p)) { x.fillStyle = '#7be0a6'; x.fillText(t, p.x, p.y - 8); } }
-  // constellations
+  // constellation figures and names
   for (const c of Astro.constellations(now, place.lat, place.lon)) {
-    x.strokeStyle = c.name === 'Gemini' ? '#ffb39ecc' : '#9fb4ff99'; x.lineWidth = c.name === 'Gemini' ? 2.5 : 1.5;
+    x.strokeStyle = c.name === 'Gemini' ? 'rgba(255,179,158,.85)' : 'rgba(159,180,255,.55)'; x.lineWidth = c.name === 'Gemini' ? 2.2 : 1.2;
     for (const [a, b] of c.lines) { const p = P(a.alt, a.az), q = P(b.alt, b.az); if (p.front && q.front && (vis(p) || vis(q))) { x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(q.x, q.y); x.stroke(); } }
-    for (const st of c.stars) { const p = P(st.alt, st.az); if (!vis(p)) continue;
-      x.fillStyle = '#fff'; x.beginPath(); x.arc(p.x, p.y, Math.max(2, 5.5 - st.vmag * 1.3), 0, 7); x.fill();
-      if (st.vmag < 1.7) { x.fillStyle = '#e8ecff'; x.font = '13px Outfit, system-ui, sans-serif'; x.fillText(st.name, p.x, p.y + 18); x.font = '600 15px Outfit, system-ui, sans-serif'; } }
+    x.font = '13px Outfit, system-ui, sans-serif';
+    for (const st of c.stars) { if (st.vmag >= (c.name === 'Gemini' ? 2.1 : 1.7)) continue; const p = P(st.alt, st.az); if (vis(p)) { x.fillStyle = '#e8ecff'; x.fillText(st.name, p.x, p.y + 20); } }
+    x.font = '600 15px Outfit, system-ui, sans-serif';
     const p = P(c.centre.alt, c.centre.az);
     if (vis(p)) { x.fillStyle = c.name === 'Gemini' ? '#ff9b80' : '#b7c3ff'; x.fillText(c.name.toUpperCase(), p.x, p.y - 22); }
   }
@@ -601,12 +737,11 @@ function arFrame() {
   // radiant
   const pr = P(s.radiant.alt, s.radiant.az);
   if (vis(pr)) {
-    x.strokeStyle = '#7fd1ff'; x.lineWidth = 2;
+    x.strokeStyle = 'rgba(127,209,255,.8)'; x.lineWidth = 2;
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.3; x.beginPath(); x.moveTo(pr.x + 26 * Math.cos(a), pr.y + 26 * Math.sin(a)); x.lineTo(pr.x + 80 * Math.cos(a), pr.y + 80 * Math.sin(a)); x.stroke(); }
     x.strokeStyle = '#ff7a59'; x.lineWidth = 4; x.beginPath(); x.arc(pr.x, pr.y, 18, 0, 7); x.stroke();
     x.fillStyle = '#ff7a59'; x.fillText('Geminid radiant', pr.x, pr.y + 46);
   } else {
-    // arrow at the screen edge towards the radiant
     let dx = pr.dx, dy = -pr.dy; if (!pr.front && Math.hypot(dx, dy) < 1e-6) dy = -1;
     const k = Math.min((W / 2 - 40) / Math.abs(dx || 1e-6), (H / 2 - 90) / Math.abs(dy || 1e-6));
     const ax = W / 2 + dx * k, ay = H / 2 + dy * k, th = Math.atan2(dy, dx);
@@ -614,22 +749,25 @@ function arFrame() {
     x.lineTo(ax + 14 * Math.cos(th + 2.4), ay + 14 * Math.sin(th + 2.4)); x.lineTo(ax + 14 * Math.cos(th - 2.4), ay + 14 * Math.sin(th - 2.4)); x.fill();
     x.fillText('Radiant', ax - 30 * Math.cos(th), ay - 30 * Math.sin(th) + 5);
   }
-  // HUD: where the camera points and where the radiant is
+  // HUD
   const cam = [-M[0][2], -M[1][2], -M[2][2]];
   const cAlt = Math.asin(Math.max(-1, Math.min(1, cam[2]))) / rr, cAz = ((Math.atan2(cam[0], cam[1]) / rr) + 360) % 360;
-  let dAz = ((s.radiant.az - cAz + 540) % 360) - 180, dAlt = s.radiant.alt - cAlt;
+  const dAz = wrap(s.radiant.az - cAz), dAlt = s.radiant.alt - cAlt;
   const turn = Math.abs(dAz) < 6 && Math.abs(dAlt) < 6 ? '<b>Radiant ahead</b>'
     : `Radiant: ${Math.abs(dAz) >= 6 ? `turn ${dAz > 0 ? 'right' : 'left'} ${Math.abs(dAz).toFixed(0)}°` : ''}${Math.abs(dAz) >= 6 && Math.abs(dAlt) >= 6 ? ', ' : ''}${Math.abs(dAlt) >= 6 ? `tilt ${dAlt > 0 ? 'up' : 'down'} ${Math.abs(dAlt).toFixed(0)}°` : ''}`;
-  hud.innerHTML = `Pointing ${cAz.toFixed(0)}° ${compass(cAz)}, ${cAlt.toFixed(0)}° up<br>${turn}`
-    + (s.radiant.alt <= 0 ? '<br>The radiant is below the horizon now.' : '')
-    + (AR.acc != null && AR.acc >= 0 ? `<br>Compass accuracy ±${Math.round(AR.acc)}°` : !AR.abs ? '<br>Compass not absolute: use the correction slider.' : '')
+  const accTxt = AR.acc != null && AR.acc >= 0
+    ? `<br>Compass ±${Math.round(AR.acc)}°${AR.acc > 25 ? ': wave the phone in a figure-8 to calibrate' : ''}`
+    : AR.acc != null && AR.acc < 0 ? '<br>Compass not calibrated: wave the phone in a figure-8'
+    : !AR.abs ? '<br>No true-north compass on this device: use the correction slider.' : '';
+  hud.innerHTML = `Pointing ${Math.round(cAz) % 360}° ${compass(cAz)}, ${cAlt.toFixed(0)}° up<br>${turn}`
+    + (s.radiant.alt <= 0 ? '<br>The radiant is below the horizon now.' : '') + accTxt
     + (AR.noCam ? '<br>Camera unavailable: showing the sky map only.' : '');
   requestAnimationFrame(arFrame);
 }
 $('arBtn').onclick = startAR;
 $('arClose').onclick = stopAR;
 $('arOff').oninput = () => { AR.off = +$('arOff').value; $('arOffV').textContent = `${AR.off}°`; store.set('arOff', AR.off); };
-window.__ar = { AR, arMatrix };
+window.__ar = { AR, arMatrix, pointing: () => { const M = AR.M || arMatrix(); return { az: ((Math.atan2(-M[0][2], -M[1][2]) / rr) + 360) % 360 }; } };
 
 const N = Astro.NASA, I = Astro.IMO;
 const SRC = [
@@ -643,6 +781,25 @@ const SRC = [
   ['Rate at a given time', 'NASA’s figure × sin(radiant height), the standard correction for a radiant below the zenith. No other adjustment. NASA gives no number for suburban or city skies or for the night after the peak, so none is shown.', ''],
 ];
 $('sources').innerHTML = SRC.map(([a, b, u]) => `<li><b>${a}.</b> ${b}${u ? ` <a href="${u}">Source</a>` : ''}</li>`).join('');
+
+function drawSkyBg() {
+  const cv = $('skybg'); if (!cv || !window.STARS) return;
+  const dpr = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+  const t = Date.now(), R = Math.hypot(W, H) * 0.62, cx = W / 2, cy = H * 0.55;
+  for (const [ra, dec, v, bv] of STARS.field) {
+    const p = Astro.precess(ra, dec, t), h = Astro.altAz(p.ra, p.dec, place.lat, place.lon, t);
+    if (h.alt <= 0) continue;
+    const r = R * (90 - h.alt) / 90, a = h.az * Math.PI / 180;
+    const px = cx + r * Math.sin(a), py = cy - r * Math.cos(a);
+    if (px < 0 || px > W || py < 0 || py > H) continue;
+    const [cr, cg, cb] = starRGB(bv);
+    x.fillStyle = `rgba(${cr},${cg},${cb},${Math.min(0.95, Math.max(0.4, 1.05 - v * 0.14))})`;
+    x.beginPath(); x.arc(px, py, Math.max(0.8, 2.4 - v * 0.36), 0, 7); x.fill();
+  }
+}
+drawSkyBg(); addEventListener('resize', drawSkyBg); setInterval(drawSkyBg, 60000);
 
 render(); tick(); setInterval(tick, 1000); setInterval(render, 60000);
 // Auto-locate on open. Ask straight away unless the viewer turned following off; skip quietly if already denied.
