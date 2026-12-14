@@ -1,4 +1,4 @@
-# Geminids over Chennai: live meteor tracker
+# Geminids over locations Globally: live meteor tracker
 
 **Live app:** https://belugawhale309.github.io/meteor-tracker/
 
