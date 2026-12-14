@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Geminids over Chennai</title>
-<meta name="claude:search" content="A live meteor shower tracker for the December 2026 Geminids seen from Chennai. It shows where the radiant sits in the sky right now, an hour-by-hour forecast of meteors you can expect, the key times to leave and to look, and alarms that ring on the phone. Its title changes to the place being watched from. It has a cosmic night-sky look drawn from real star positions, a short illustrated guide to the shower with credited NASA photos, lists which constellations to look at and offers an augmented-reality camera view that draws Gemini, the radiant and nearby constellations over the live sky. It can follow the viewer's own position live, and links the source of every number at the top: NASA JPL Horizons positions, NASA's published shower rates and the IMO radiant. Cinematic layout: a full-width NASA meteor photo over nebula light in lilac, pink and cyan, numbered chapters with a sticky chapter menu, and a round sky chart, like a stargazing planner app.">
+<meta name="claude:search" content="A live meteor shower tracker for the December 2026 Geminids seen from Chennai. It shows where the radiant sits in the sky right now, an hour-by-hour forecast of meteors you can expect, the key times to leave and to look, and alarms that ring on the phone. Its title changes to the place being watched from. A floating eye button turns on a red night-vision mode that keeps your eyes dark-adapted. It has a cosmic night-sky look drawn from real star positions, a short illustrated guide to the shower with credited NASA photos, lists which constellations to look at and offers an augmented-reality camera view that draws Gemini, the radiant and nearby constellations over the live sky. It can follow the viewer's own position live, and links the source of every number at the top: NASA JPL Horizons positions, NASA's published shower rates and the IMO radiant. Cinematic layout: a full-width NASA meteor photo over nebula light in lilac, pink and cyan, numbered chapters with a sticky chapter menu, and a round sky chart, like a stargazing planner app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;800&family=Syne:wght@700;800&family=Noto+Sans+Tamil:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -137,6 +137,15 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 #arTop button{flex:none}
 #arBottom label{display:flex;gap:10px;align-items:center}
 #arBottom input{flex:1;min-height:44px;padding:0}
+/* Red night-vision mode: a multiply layer keeps only the red channel of everything below it,
+   page, sky chart, AR camera and alarm screen alike. It never takes taps. */
+#nvLayer{position:fixed;inset:0;z-index:50;pointer-events:none;background:#ff0000;mix-blend-mode:multiply;display:none}
+html.nv #nvLayer{display:block}
+html.nv .nebula{display:none}
+#nvBtn{position:fixed;z-index:51;right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 84px);width:56px;height:56px;min-height:56px;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(22,16,52,.92);color:#ffb3b3;border:1px solid rgba(255,90,90,.55);box-shadow:0 6px 24px rgba(0,0,0,.5)}
+#nvBtn svg{width:26px;height:26px}
+#nvBtn[aria-pressed=true]{background:#3a0000;color:#ff5a5a;border-color:#ff3b3b}
+#nvBtn .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 /* Chapter reveal (only when JS runs; never hides content otherwise) */
 .js .chapter{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
 .js .chapter.in{opacity:1;transform:none}
@@ -144,8 +153,10 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 </style>
 </head>
 <body>
-<script>document.documentElement.classList.add("js")</script>
+<script>document.documentElement.classList.add("js");try{if(localStorage.getItem("nv")==="1")document.documentElement.classList.add("nv")}catch(e){}</script>
 <a class="skip" href="#tonight">Skip to tonight</a>
+<div id="nvLayer" aria-hidden="true"></div>
+<button id="nvBtn" type="button" aria-pressed="false" title="Red night-vision mode"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl">Red night-vision mode</span></button>
 <canvas id="skybg" aria-hidden="true"></canvas>
 <div class="nebula" aria-hidden="true"><i></i><i></i><i></i></div>
 <nav class="rail" aria-label="Chapters">
@@ -884,6 +895,20 @@ function drawSkyBg() {
   }
 }
 drawSkyBg(); addEventListener('resize', drawSkyBg); setInterval(drawSkyBg, 60000);
+
+// Red night-vision mode: toggled from any screen (also inside AR), remembered on this device
+{
+  const btn = $('nvBtn'), meta = document.querySelector('meta[name="theme-color"]');
+  const apply = (on) => {
+    document.documentElement.classList.toggle('nv', on);
+    btn.setAttribute('aria-pressed', String(on));
+    btn.title = on ? 'Night-vision on: tap for full colour' : 'Red night-vision mode';
+    if (meta) meta.content = on ? '#000000' : '#07051a';
+    store.set('nv', on ? '1' : '0');
+  };
+  apply(document.documentElement.classList.contains('nv'));
+  btn.onclick = () => apply(!document.documentElement.classList.contains('nv'));
+}
 
 // Chapter rail: mark the chapter in view; reveal chapters as they arrive (native scrolling, no hijack)
 {
