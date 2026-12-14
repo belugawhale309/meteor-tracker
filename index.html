@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Geminids over Chennai</title>
-<meta name="claude:search" content="A live meteor shower tracker for the December 2026 Geminids seen from Chennai. It shows where the radiant sits in the sky right now, an hour-by-hour forecast of meteors you can expect, the key times to leave and to look, and alarms that ring on the phone. Its title changes to the place being watched from, and all times are shown in that place's local time zone, anywhere in the world. A floating eye button turns on a red night-vision mode that keeps your eyes dark-adapted. It has a cosmic night-sky look drawn from real star positions, a short illustrated guide to the shower with credited NASA photos, lists which constellations to look at and offers an augmented-reality camera view that draws Gemini, the radiant and nearby constellations over the live sky. It can follow the viewer's own position live, and links the source of every number at the top: NASA JPL Horizons positions, NASA's published shower rates and the IMO radiant. Cinematic layout: a full-width NASA meteor photo over nebula light in lilac, pink and cyan, numbered chapters with a sticky chapter menu, and a round sky chart, like a stargazing planner app.">
+<meta name="claude:search" content="A live meteor shower tracker for the December 2026 Geminids seen from Chennai. It shows where the radiant sits in the sky right now, an hour-by-hour forecast of meteors you can expect, the key times to leave and to look, and alarms that ring on the phone. Its title changes to the place being watched from, and all times are shown in that place's local time zone, anywhere in the world; without location access the phone's time zone picks an approximate city. A floating eye button turns on a red night-vision mode that keeps your eyes dark-adapted. It has a cosmic night-sky look drawn from real star positions, a short illustrated guide to the shower with credited NASA photos, lists which constellations to look at and offers an augmented-reality camera view that draws Gemini, the radiant and nearby constellations over the live sky. It can follow the viewer's own position live, and links the source of every number at the top: NASA JPL Horizons positions, NASA's published shower rates and the IMO radiant. Cinematic layout: a full-width NASA meteor photo over nebula light in lilac, pink and cyan, numbered chapters with a sticky chapter menu, and a round sky chart, like a stargazing planner app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;800&family=Syne:wght@700;800&family=Noto+Sans+Tamil:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -73,6 +73,9 @@ h2{font-size:clamp(24px,6vw,40px);line-height:1.02;text-transform:uppercase;marg
   .chart-wrap{margin-top:-120px}
 }
 @media(max-width:600px){.src{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}.src::-webkit-scrollbar{display:none}.src li{flex:none}.src a{white-space:nowrap}}
+.approx{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:6px 0 10px;padding:10px 12px;border-radius:16px;font-size:14px;line-height:1.4;background:rgba(22,16,52,.8);border:1px solid rgba(201,182,255,.45)}
+.approx[hidden]{display:none}
+.approx button{min-height:44px;font-size:14px}
 /* Chapters */
 .chapter{position:relative;margin:34px 0 0;padding:30px 0 0;border-top:1px solid var(--line)}
 .chapter.cont{margin-top:18px;padding-top:0;border-top:0}
@@ -188,6 +191,7 @@ html.nv .nebula{display:none}
       </ul>
       <p class="srcnote">Data retrieved 13 Dec 2026 (UTC). What each source supplies: see the bottom of the page.</p>
       <p class="now" id="clock">Loading sky…</p>
+      <p class="approx" id="approx" hidden><span id="approxTxt"></span> <button class="alt" id="approxBtn" type="button">Use my location</button></p>
       <p id="verdict"></p>
       <div class="big">
         <div><b id="rate">–</b><span id="rateLbl">meteors per hour right now</span></div>
@@ -339,6 +343,7 @@ window.addEventListener('error', function () {
 </script>
 <script src="ephemeris.js?v=107c3d99"></script>
 <script src="stars.js?v=85bfbdd0"></script>
+<script src="tzcities.js?v=7a7bcfa0"></script>
 <script src="astro.js?v=db34bc79"></script>
 <script>
 {
@@ -362,8 +367,17 @@ function zoned(tz, y, m, d, h, mi) { // UTC instant of a wall-clock time in tz
   if (g - o2 !== t) t = g - o2; return t;
 }
 function tzLabel(t = Date.now()) {
-  const tz = tzOf(); if (tz === 'Asia/Kolkata') return 'IST';
-  try { return new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'short' }).formatToParts(t).find((x) => x.type === 'timeZoneName').value; } catch { return tz; }
+  const tz = tzOf(); if (tz === 'Asia/Kolkata' || tz === 'Asia/Calcutta') return 'IST';
+  // First familiar abbreviation from regional English formats (EST, CET, AEDT, NZDT, GST, SAST) or Japanese (JST); else GMT±h
+  let fallback = tz;
+  for (const loc of ['en-US', 'en-GB', 'en-AU', 'en-NZ', 'en-IN', 'ja-JP', 'en-ZA']) {
+    try {
+      const n = new Intl.DateTimeFormat(loc, { timeZone: tz, timeZoneName: 'short' }).formatToParts(t).find((x) => x.type === 'timeZoneName').value;
+      if (/^[A-Z]{2,5}$/.test(n)) return n;
+      if (fallback === tz && /^GMT/.test(n)) fallback = n;
+    } catch {}
+  }
+  return fallback;
 }
 // Each viewing night runs 18:00 to 06:30 local time on 13→14 and 14→15 December.
 let NIGHTS = [];
@@ -383,12 +397,25 @@ const skyKey = () => $('sky').value;
 const nasaRate = () => (nightIdx === 0 ? SKY[skyKey()] : null); // NASA's figures are for the peak night only
 const store = { get(k, d) { try { return localStorage.getItem(k) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} } };
 
-let place = SITES.find((s) => s.id === store.get('site', 'mahabs')) || SITES[2];
+// No GPS: the phone's time zone picks an approximate city (IANA tzdb principal location), so visitors
+// abroad get their own local times. Phones set to India keep the Mahabalipuram default.
+function tzPlace() {
+  const T = window.TZCITIES; if (!T || DEVICE_TZ === 'Asia/Kolkata' || DEVICE_TZ === 'Asia/Calcutta') return null;
+  const zone = T.zones[DEVICE_TZ] ? DEVICE_TZ : T.links[DEVICE_TZ];
+  if (!zone) return null;
+  const [lat, lon] = T.zones[zone], city = zone.split('/').pop().replace(/_/g, ' ');
+  return { id: 'tz', tz: DEVICE_TZ, short: city, name: `${city} time zone (approximate)`, lat, lon, approx: true,
+    note: `Approximate: ${city} time zone. Allow location for your exact spot.` };
+}
+const TZ_PLACE = tzPlace();
+const defaultPlace = () => TZ_PLACE || SITES[2];
+const savedSite = store.get('site', null);
+let place = (savedSite && SITES.find((s) => s.id === savedSite)) || defaultPlace();
 setNights();
 let nightIdx = Date.now() > NIGHTS[1] - 6 * 36e5 ? 1 : 0;
 let wxHours = [], plan = null, armed = false, fired = new Set(), wakeLock = null, audio = null;
 
-$('site').innerHTML = '<option value="gps">My location (auto)</option>' + SITES.map((s) => `<option value="${s.id}">${s.name}</option>`).join('');
+$('site').innerHTML = '<option value="gps">My location (auto)</option>' + (TZ_PLACE ? `<option value="tz">${TZ_PLACE.short} time zone (approx.)</option>` : '') + SITES.map((s) => `<option value="${s.id}">${s.name}</option>`).join('');
 $('site').value = place.id;
 $('sky').value = store.get('sky', 'dark') in SKY ? store.get('sky', 'dark') : 'dark';
 $('travel').value = store.get('travel', '60');
@@ -426,6 +453,8 @@ if (document.fonts) document.fonts.ready.then(fitTitle);
 
 function render() {
   setNights();
+  $('approx').hidden = !place.approx;
+  if (place.approx) $('approxTxt').textContent = place.note;
   setTitle();
   $('tzName').textContent = `${tzLabel()}, local time`;
   plan = events();
@@ -634,7 +663,7 @@ async function placeName(here) {
 }
 function geoFail(e) {
   stopFollow();
-  if (place.id === 'gps') { place = SITES[2]; $('site').value = place.id; render(); tick(); }
+  if (place.id === 'gps') { place = defaultPlace(); $('site').value = place.id; render(); tick(); }
   $('siteNote').textContent = e && e.code === 1
     ? 'Location permission is off. On iPhone: Settings → Privacy & Security → Location Services → Safari Websites → While Using. Or pick a site.'
     : 'Couldn’t get your location here. Pick the nearest site instead.';
@@ -689,10 +718,12 @@ async function loadWeather() {
 $('site').addEventListener('change', () => { lookAt = 0; });
 $('site').onchange = () => {
   if ($('site').value === 'gps') { lastFix = null; return startFollow(); }
+  if ($('site').value === 'tz' && TZ_PLACE) { stopFollow(); place = TZ_PLACE; store.set('site', 'tz'); render(); tick(); return; }
   const s = SITES.find((x) => x.id === $('site').value);
   if (s) { stopFollow(); place = s; store.set('site', s.id); }
   render(); tick();
 };
+$('approxBtn').onclick = () => { lastFix = null; startFollow(); };
 $('sky').onchange = () => { store.set('sky', $('sky').value); render(); tick(); };
 $('travel').onchange = () => { store.set('travel', $('travel').value); render(); tick(); };
 $('n0').onclick = () => { nightIdx = 0; render(); tick(); };
