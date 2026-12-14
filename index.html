@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Geminids over Chennai</title>
-<meta name="claude:search" content="A live meteor shower tracker for the December 2026 Geminids seen from Chennai. It shows where the radiant sits in the sky right now, an hour-by-hour forecast of meteors you can expect, the key times to leave and to look, and alarms that ring on the phone. Its title changes to the place being watched from. A floating eye button turns on a red night-vision mode that keeps your eyes dark-adapted. It has a cosmic night-sky look drawn from real star positions, a short illustrated guide to the shower with credited NASA photos, lists which constellations to look at and offers an augmented-reality camera view that draws Gemini, the radiant and nearby constellations over the live sky. It can follow the viewer's own position live, and links the source of every number at the top: NASA JPL Horizons positions, NASA's published shower rates and the IMO radiant. Cinematic layout: a full-width NASA meteor photo over nebula light in lilac, pink and cyan, numbered chapters with a sticky chapter menu, and a round sky chart, like a stargazing planner app.">
+<meta name="claude:search" content="A live meteor shower tracker for the December 2026 Geminids seen from Chennai. It shows where the radiant sits in the sky right now, an hour-by-hour forecast of meteors you can expect, the key times to leave and to look, and alarms that ring on the phone. Its title changes to the place being watched from, and all times are shown in that place's local time zone, anywhere in the world. A floating eye button turns on a red night-vision mode that keeps your eyes dark-adapted. It has a cosmic night-sky look drawn from real star positions, a short illustrated guide to the shower with credited NASA photos, lists which constellations to look at and offers an augmented-reality camera view that draws Gemini, the radiant and nearby constellations over the live sky. It can follow the viewer's own position live, and links the source of every number at the top: NASA JPL Horizons positions, NASA's published shower rates and the IMO radiant. Cinematic layout: a full-width NASA meteor photo over nebula light in lilac, pink and cyan, numbered chapters with a sticky chapter menu, and a round sky chart, like a stargazing planner app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;800&family=Syne:wght@700;800&family=Noto+Sans+Tamil:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -232,7 +232,7 @@ html.nv .nebula{display:none}
       <button id="n0" aria-pressed="true">Tonight · Sun 13 → Mon 14</button>
       <button id="n1" aria-pressed="false">Mon 14 → Tue 15</button>
     </div>
-    <h2>Plan for the night (IST)</h2>
+    <h2>Plan for the night (<span id="tzName">IST</span>)</h2>
     <ol class="steps" id="steps"></ol>
     <h2 style="margin-top:20px" id="barsTitle">Meteors per hour you can expect</h2>
     <div class="bars" id="bars"></div>
@@ -337,22 +337,39 @@ window.addEventListener('error', function () {
   }
 });
 </script>
-<script src="ephemeris.js?v=39124784"></script>
+<script src="ephemeris.js?v=107c3d99"></script>
 <script src="stars.js?v=85bfbdd0"></script>
-<script src="astro.js?v=c779945d"></script>
+<script src="astro.js?v=db34bc79"></script>
 <script>
 {
 if (!window.Astro || !Astro.NASA || !window.EPHEM) throw new Error('stale or missing astro.js / ephemeris.js');
 const SITES = [
-  { id: 'city', short: 'Chennai', name: 'Chennai city (Marina)', lat: 13.0500, lon: 80.2824 },
-  { id: 'kovalam', short: 'Kovalam', name: 'Kovalam beach, ECR', lat: 12.7900, lon: 80.2530 },
-  { id: 'mahabs', short: 'Mahabalipuram', name: 'South of Mahabalipuram, ECR', lat: 12.5600, lon: 80.1780 },
-  { id: 'pulicat', short: 'Pulicat', name: 'Pulicat lake shore', lat: 13.4180, lon: 80.3170 },
-  { id: 'yelagiri', short: 'Yelagiri', name: 'Yelagiri hills', lat: 12.5800, lon: 78.6400 },
+  { id: 'city', tz: 'Asia/Kolkata', short: 'Chennai', name: 'Chennai city (Marina)', lat: 13.0500, lon: 80.2824 },
+  { id: 'kovalam', tz: 'Asia/Kolkata', short: 'Kovalam', name: 'Kovalam beach, ECR', lat: 12.7900, lon: 80.2530 },
+  { id: 'mahabs', tz: 'Asia/Kolkata', short: 'Mahabalipuram', name: 'South of Mahabalipuram, ECR', lat: 12.5600, lon: 80.1780 },
+  { id: 'pulicat', tz: 'Asia/Kolkata', short: 'Pulicat', name: 'Pulicat lake shore', lat: 13.4180, lon: 80.3170 },
+  { id: 'yelagiri', tz: 'Asia/Kolkata', short: 'Yelagiri', name: 'Yelagiri hills', lat: 12.5800, lon: 78.6400 },
 ];
-const NIGHTS = [Date.UTC(2026, 11, 13, 12, 30), Date.UTC(2026, 11, 14, 12, 30)]; // 18:00 IST
+// Times follow the place's own time zone: preset sites are in India (IST); GPS uses the phone's zone.
+const DEVICE_TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } })();
+const tzOf = () => { try { return (place && place.tz) || DEVICE_TZ; } catch { return DEVICE_TZ; } };
+function tzOffset(tz, t) { // ms to add to UTC to get wall-clock time in tz at instant t
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(t).map((x) => [x.type, x.value]));
+  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - Math.floor(t / 1000) * 1000;
+}
+function zoned(tz, y, m, d, h, mi) { // UTC instant of a wall-clock time in tz
+  const g = Date.UTC(y, m, d, h, mi); let t = g - tzOffset(tz, g); const o2 = tzOffset(tz, t);
+  if (g - o2 !== t) t = g - o2; return t;
+}
+function tzLabel(t = Date.now()) {
+  const tz = tzOf(); if (tz === 'Asia/Kolkata') return 'IST';
+  try { return new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'short' }).formatToParts(t).find((x) => x.type === 'timeZoneName').value; } catch { return tz; }
+}
+// Each viewing night runs 18:00 to 06:30 local time on 13→14 and 14→15 December.
+let NIGHTS = [];
+function setNights() { const tz = tzOf(); NIGHTS = [zoned(tz, 2026, 11, 13, 18, 0), zoned(tz, 2026, 11, 14, 18, 0)]; }
 const $ = (id) => document.getElementById(id);
-const fmt = (t, o) => new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour12: false, hour: '2-digit', minute: '2-digit', ...o }).format(t);
+const fmt = (t, o) => new Intl.DateTimeFormat('en-GB', { timeZone: tzOf(), hourCycle: 'h23', hour: '2-digit', minute: '2-digit', ...o }).format(t);
 const compass = (az) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(az / 45) % 8];
 const CITY = { lat: 13.0827, lon: 80.2707 };
 function km(a, b) {
@@ -367,6 +384,7 @@ const nasaRate = () => (nightIdx === 0 ? SKY[skyKey()] : null); // NASA's figure
 const store = { get(k, d) { try { return localStorage.getItem(k) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} } };
 
 let place = SITES.find((s) => s.id === store.get('site', 'mahabs')) || SITES[2];
+setNights();
 let nightIdx = Date.now() > NIGHTS[1] - 6 * 36e5 ? 1 : 0;
 let wxHours = [], plan = null, armed = false, fired = new Set(), wakeLock = null, audio = null;
 
@@ -379,7 +397,7 @@ function events() {
   const n = Astro.night(NIGHTS[nightIdx], place.lat, place.lon);
   const travel = +$('travel').value * 60000;
   const start = n.start.t;
-  const best = NIGHTS[nightIdx] + 9 * 36e5; // 03:00 IST
+  const best = zoned(tzOf(), 2026, 11, 14 + nightIdx, 3, 0); // NASA: around 3 a.m. local time
   const ev = [];
   if (travel) ev.push({ id: 'leave', t: start - travel, title: 'Leave for your site', sub: `${$('travel').value} min travel, arriving when it is dark and the Moon is down` });
   ev.push({ id: 'start', t: start, title: 'Start watching', sub: `Sky fully dark and the Moon ${n.moonset ? 'has set' : 'is down'} (NASA JPL Horizons). Radiant ${n.start.radiant.alt.toFixed(0)}° up in the ${compass(n.start.radiant.az)}` });
@@ -407,7 +425,9 @@ addEventListener('resize', fitTitle);
 if (document.fonts) document.fonts.ready.then(fitTitle);
 
 function render() {
+  setNights();
   setTitle();
+  $('tzName').textContent = `${tzLabel()}, local time`;
   plan = events();
   $('n0').setAttribute('aria-pressed', nightIdx === 0); $('n1').setAttribute('aria-pressed', nightIdx === 1);
   $('siteNote').textContent = place.note || `${place.lat.toFixed(3)}°N, ${place.lon.toFixed(3)}°E · ${Math.round(km(CITY, place))} km in a straight line from central Chennai.`;
@@ -431,7 +451,7 @@ function render() {
 function tick() {
   const now = Date.now();
   const s = Astro.sky(now, place.lat, place.lon);
-  $('clock').textContent = `${fmt(now, { weekday: 'short', day: 'numeric', month: 'short', second: '2-digit' })} IST · ${place.name}`;
+  $('clock').textContent = `${fmt(now, { weekday: 'short', day: 'numeric', month: 'short', second: '2-digit' })} ${tzLabel(now)} · ${place.name}`;
   const wx = wxHours.find(([t]) => now >= t && now < t + 36e5);
   const cc = wx ? wx[1] : null;
   const nr = now < NIGHTS[1] ? SKY[skyKey()] : null;
@@ -590,7 +610,7 @@ function useFix(p) {
   const dCity = km(CITY, here);
   const near = SITES.filter((s) => s.id !== 'city').map((s) => ({ s, d: km(s, here) })).sort((a, b) => a.d - b.d)[0];
   const prevShort = place.id === 'gps' ? place.short : null;
-  place = { id: 'gps', short: prevShort || (near.d < 10 ? near.s.short : null), name: `My location (${here.lat.toFixed(3)}°N, ${here.lon.toFixed(3)}°E)`, lat: here.lat, lon: here.lon,
+  place = { id: 'gps', tz: DEVICE_TZ, short: prevShort || (near.d < 10 ? near.s.short : null), name: `My location (${Math.abs(here.lat).toFixed(3)}°${here.lat >= 0 ? 'N' : 'S'}, ${Math.abs(here.lon).toFixed(3)}°${here.lon >= 0 ? 'E' : 'W'})`, lat: here.lat, lon: here.lon,
     note: `Live GPS, ±${Math.round(p.coords.accuracy)} m · ${Math.round(dCity)} km from central Chennai · nearest suggested site: ${near.s.name.replace(/ \(.*\)/, '')}, ${Math.round(near.d)} km away. Choose the sky conditions you actually see.` };
   $('site').value = 'gps';
   render(); tick();
@@ -652,14 +672,14 @@ async function loadWeather() {
     const key = `${place.lat.toFixed(1)},${place.lon.toFixed(1)}`; // ~10 km grid, refreshed every 30 min
     let c = wxCache.get(key);
     if (!c || Date.now() - c.at > 18e5) {
-      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${place.lat.toFixed(2)}&longitude=${place.lon.toFixed(2)}&hourly=cloud_cover&timezone=Asia%2FKolkata&forecast_days=3`);
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${place.lat.toFixed(2)}&longitude=${place.lon.toFixed(2)}&hourly=cloud_cover&timezone=GMT&forecast_days=3`);
       if (!r.ok) throw 0;
       c = { at: Date.now(), j: await r.json() }; wxCache.set(key, c);
     }
     const j = c.j;
     const from = new Date(NIGHTS[nightIdx] + 4 * 36e5), to = new Date(NIGHTS[nightIdx] + 11 * 36e5);
-    wxHours = j.hourly.time.map((t, i) => [Date.parse(t + ':00+05:30'), j.hourly.cloud_cover[i]]);
-    const vals = j.hourly.time.map((t, i) => [new Date(t + ':00+05:30'), j.hourly.cloud_cover[i]]).filter(([t]) => t >= from && t <= to).map(([, v]) => v);
+    wxHours = j.hourly.time.map((t, i) => [Date.parse(t + ':00Z'), j.hourly.cloud_cover[i]]);
+    const vals = j.hourly.time.map((t, i) => [new Date(t + ':00Z'), j.hourly.cloud_cover[i]]).filter(([t]) => t >= from && t <= to).map(([, v]) => v);
     if (!vals.length) return;
     const avg = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
     el.innerHTML = `Forecast cloud cover here, 22:00–05:00: <b>${avg}%</b> on average (best hour ${Math.min(...vals)}%). ${avg > 60 ? 'Mostly cloudy: consider the other night or another site.' : avg > 30 ? 'Patchy: watch the gaps.' : 'Looks clear.'} <a href="${link}">Map</a>`;
@@ -866,10 +886,10 @@ window.__ar = { AR, arMatrix, pointing: () => { const M = AR.M || arMatrix(); re
 
 const N = Astro.NASA, I = Astro.IMO;
 const SRC = [
-  ['Sun and Moon positions, moonset, darkness and dawn, Moon phase', 'NASA/JPL Horizons ephemeris, fetched for Chennai every 5 minutes across both nights. This page converts the positions to your exact location.', 'https://ssd.jpl.nasa.gov/horizons/'],
+  ['Sun and Moon positions, moonset, darkness and dawn, Moon phase', 'NASA/JPL Horizons ephemeris (positions from Earth’s centre, every 5 minutes across both nights in every time zone). This page shifts the Moon to your exact spot and converts everything to your sky.', 'https://ssd.jpl.nasa.gov/horizons/'],
   ['Peak night, rates, best time, active dates', `NASA: peak ${N.peakNight}; active ${N.active}; about ${N.rateDark}/h under clear, dark skies (closer to ${N.rateDarkMax} under truly dark skies); ${N.ratePerfect}/h under perfect conditions; best around 3 a.m. local time.`, 'https://www.nasa.gov/blogs/watch-the-skies/2026/12/08/dark-skies-dazzling-streaks-your-guide-to-the-2026-geminids/'],
   ['Speed and parent body', `NASA: ${N.speedKms} km/s; from asteroid ${N.parent}.`, 'https://science.nasa.gov/solar-system/meteors-meteorites/geminids/'],
-  ['Radiant coordinates', `NASA names only the constellation Gemini. Coordinates are from the International Meteor Organization working list: RA ${I.ra}°, Dec +${I.dec}° at solar longitude ${I.sollongMax}° (reached ${Astro.peakTime ? fmt(Astro.peakTime, { day: 'numeric', month: 'short' }) + ' IST' : '14 Dec'}, computed from the NASA Sun), moving ${I.dRa}° and ${I.dDec}° per degree.`, 'https://www.imo.net/files/data/vmdb/vmdbrad.txt'],
+  ['Radiant coordinates', `NASA names only the constellation Gemini. Coordinates are from the International Meteor Organization working list: RA ${I.ra}°, Dec +${I.dec}° at solar longitude ${I.sollongMax}° (reached ${Astro.peakTime ? fmt(Astro.peakTime, { day: 'numeric', month: 'short' }) + ' ' + tzLabel(Astro.peakTime) : '14 Dec'}, computed from the NASA Sun), moving ${I.dRa}° and ${I.dDec}° per degree.`, 'https://www.imo.net/files/data/vmdb/vmdbrad.txt'],
   ['Constellation star positions', 'Yale Bright Star Catalogue (5th revised edition) at NASA HEASARC: 27 bright stars in Gemini and the constellations around it. Stick-figure lines are for orientation only.', 'https://heasarc.gsfc.nasa.gov/W3Browse/star-catalog/bsc5p.html'],
   ['Place name in the title', 'OpenStreetMap Nominatim, from your GPS position. Not NASA. Preset sites use their own names.', 'https://nominatim.openstreetmap.org/'],
   ['Cloud forecast', 'Open-Meteo. Not NASA, which does not forecast weather. Used only for warnings and never changes the meteor rate.', 'https://open-meteo.com/'],
@@ -910,21 +930,30 @@ drawSkyBg(); addEventListener('resize', drawSkyBg); setInterval(drawSkyBg, 60000
   btn.onclick = () => apply(!document.documentElement.classList.contains('nv'));
 }
 
-// Chapter rail: mark the chapter in view; reveal chapters as they arrive (native scrolling, no hijack)
+// Chapter rail: highlight the chapter at the reading line (40% down the screen), from the scroll position itself,
+// so jumps and fast flicks never leave a stale highlight. Chapters fade in as they arrive; native scrolling, no hijack.
 {
   const links = [...document.querySelectorAll('.rail a')];
-  const byId = new Map(links.map((a) => [a.getAttribute('href').slice(1), a]));
-  const seen = new IntersectionObserver((entries) => {
-    for (const e of entries) if (e.isIntersecting) {
-      e.target.classList.add('in');
-      const a = byId.get(e.target.id);
-      if (a) { links.forEach((l) => l.removeAttribute('aria-current')); a.setAttribute('aria-current', 'true'); const rail = a.parentElement; rail.scrollTo({ left: a.offsetLeft - rail.clientWidth / 2 + a.clientWidth / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
-    }
-  }, { rootMargin: '-40% 0px -55% 0px' });
+  const targets = links.map((a) => document.getElementById(a.getAttribute('href').slice(1)));
+  const rail = document.querySelector('.rail');
+  let current = -1, queued = false;
+  const update = () => {
+    queued = false;
+    const line = innerHeight * 0.4;
+    let idx = 0;
+    targets.forEach((t, i) => { if (t && t.getBoundingClientRect().top <= line) idx = i; });
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) idx = targets.length - 1; // reached the end
+    if (idx === current) return;
+    current = idx;
+    links.forEach((l, i) => (i === idx ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current')));
+    const a = links[idx];
+    rail.scrollTo({ left: a.offsetLeft - rail.clientWidth / 2 + a.clientWidth / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+  addEventListener('resize', update);
   const reveal = new IntersectionObserver((entries) => { for (const e of entries) if (e.isIntersecting) e.target.classList.add('in'); }, { rootMargin: '0px 0px -10% 0px' });
-  document.querySelectorAll('#tonight, .chapter[id]').forEach((el) => seen.observe(el));
   document.querySelectorAll('.chapter').forEach((el) => reveal.observe(el));
-  links[0].setAttribute('aria-current', 'true');
+  update();
 }
 
 render(); tick(); setInterval(tick, 1000); setInterval(render, 60000);
